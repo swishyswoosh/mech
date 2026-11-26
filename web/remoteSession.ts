@@ -310,8 +310,6 @@ export class RemoteSession implements ControllerSession {
     if (this.parkLock) value = {...value, session:{...value.session, parked:true}};
     this.motionSupported = value.capabilities?.motion === true;
     const motionAvailable = this.motionSupported && !value.session.parked && value.capabilities?.driveStopUnconfirmed !== true;
-    if (this.motionAvailable && !motionAvailable) this.cancelLocalSources();
-    this.motionAvailable = motionAvailable;
     this.telemetryAvailable = value.capabilities?.telemetry === true;
     this.lightFramesAvailable = value.capabilities?.lightFrames === true;
     const session = value.session;
@@ -321,6 +319,8 @@ export class RemoteSession implements ControllerSession {
       this.replacingSource === this.activityGeneration) && this.snapshot.state === "ready" && session.state === "connecting" &&
       session.connection.state !== "disconnected" && session.connection.epoch === this.snapshot.connection.epoch &&
       !this.focusPaused && !this.stopFailure;
+    if (this.motionAvailable && !motionAvailable && !ownTransition) this.cancelLocalSources();
+    this.motionAvailable = motionAvailable;
     const observedState = ownTransition ? "ready" : session.state;
     const state = this.stopFailure && !session.stopFailure
       ? "failed"
