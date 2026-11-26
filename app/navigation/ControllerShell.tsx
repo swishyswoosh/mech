@@ -265,7 +265,7 @@ function Shell({
   const canControl = snapshot.safety.canControl && !paused && !actionBusy && !switching;
   const demo = snapshot.state === "disconnected" || ("demo" in snapshot && !!snapshot.demo);
   return (
-    <DemoAppearance.Provider value={demo}>
+    <DemoAppearance.Provider value={demo && route !== "launch"}>
     <View
       nativeID="droid-console"
       style={{
