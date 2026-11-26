@@ -62,6 +62,7 @@ export class RemoteSession implements ControllerSession {
   private parkWork?: Promise<void>;
   private parkLock = false;
   private localProtocol = false;
+  private replacingSource?: number;
   private sourceLeases = new Set<string>();
   setParked(parked: boolean): Promise<void> {
     if (this.parkWork) return this.parkWork.then(() => parked !== this.parked ? this.setParked(parked) : undefined);
@@ -316,8 +317,8 @@ export class RemoteSession implements ControllerSession {
     const session = value.session;
     // Native STOP temporarily blocks admission without losing the BLE session.
     // Only our open/release or resulting lease may retain the ready cockpit through it.
-    const ownTransition = value.motion?.client_id === this.clientId && value.motion.transitioning === true &&
-      this.motion.active && this.snapshot.state === "ready" && session.state === "connecting" &&
+    const ownTransition = ((value.motion?.client_id === this.clientId && value.motion.transitioning === true && this.motion.active) ||
+      this.replacingSource === this.activityGeneration) && this.snapshot.state === "ready" && session.state === "connecting" &&
       session.connection.state !== "disconnected" && session.connection.epoch === this.snapshot.connection.epoch &&
       !this.focusPaused && !this.stopFailure;
     const observedState = ownTransition ? "ready" : session.state;
@@ -700,7 +701,10 @@ export class RemoteSession implements ControllerSession {
     await this.refresh();
   }
   async replaceSources() {
-    await this.operation('activity.stop', {}, true);
+    const generation = this.activityGeneration;
+    this.replacingSource = generation;
+    try { await this.operation('activity.stop', {}, true); }
+    finally { if (this.replacingSource === generation) this.replacingSource = undefined; }
   }
   async release() {
     this.drivePoint = undefined;
@@ -955,6 +959,7 @@ export class RemoteSession implements ControllerSession {
     };
   }
   cancelLocalSources() {
+    this.replacingSource = undefined;
     this.localProtocol = false;
     this.sourceLeases?.clear();
     this.lightFrameToken = undefined;
