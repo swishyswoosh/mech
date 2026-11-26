@@ -58,7 +58,7 @@ export class RemoteMotion {
           return;
         }
         if (this.work) { this.renewalDue = true; return; }
-        if (Date.now() < this.nextExchangeAt) return;
+        if (this.demand?.action !== 'protocol' && Date.now() < this.nextExchangeAt) return;
         void this.tick(path, current).catch(error => {
           if (current !== this.generation) return;
           this.expired();
