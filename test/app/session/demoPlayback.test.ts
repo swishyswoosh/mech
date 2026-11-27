@@ -4,6 +4,20 @@ import {DemoPathRunner,DemoProtocolRunner} from '../../../app/session/DemoPlayba
 import {DemoSession} from '../../../app/session/DemoSession.ts';
 import {DemoPreferences} from '../../../app/session/DemoPreferences.ts';
 import type {Recipe,RunSnapshot} from '../../../core/automation.ts';
+import {panicProtocol} from '../../../core/panic.ts';
+import {selectedLightCommand} from '../../../core/lightEffects.ts';
+
+test('stopping Panic preview restores the previous lights while stopping wheels and sound',async()=>{
+ const {runner,port}=fixture();
+ await port.execute(selectedLightCommand([1,2,3,4,5,6,7,8],Array(8).fill(true)));
+ const playing=runner.play(panicProtocol(2000));
+ await new Promise(r=>setTimeout(r,30));
+ assert.equal(port.store.getSnapshot().demo?.lights[0],255);
+ await runner.cancel();await playing;
+ assert.deepEqual(port.store.getSnapshot().demo?.lights,[1,2,3,7,4,5,6,8]);
+ assert.deepEqual(port.store.getSnapshot().demo?.drive,[0,0]);
+ assert.equal(port.store.getSnapshot().demo?.playback,undefined);
+});
 test('path cleanup before a run leaves the demo idle',async()=>{
  const runner=new DemoPathRunner(()=>{},()=>true);
  await runner.cancel();await runner.cancel(false);await runner.cancel(true,true);

@@ -5,6 +5,31 @@ import {lightPreset,selectedLightCommand} from '../../../app/library/lights.ts';
 const selected=[true,true,true,false,false,false,true,false];
 const draft=(name='Evening')=>({name,values:lightPreset('Idle'),selected:[...selected]});
 const read=(entries:Record<string,string>)=>readLightPresets(key=>entries[key]??null);
+test('a named pulse preset preserves effect settings when saved and reopened',()=>{
+ const effect={mode:'pulse' as const,periodMs:1750,low:15,high:85,durationMs:12500};
+ const saved=saveLightPreset([],{...draft('Evening pulse'),effect});
+ assert.deepEqual(saved.saved.effect,effect);
+ const reopened=read({[LIGHT_PRESETS_KEY]:JSON.stringify({version:2,presets:saved.presets})});
+ assert.equal(reopened.error,undefined);
+ assert.deepEqual(reopened.presets[0].effect,effect);
+ effect.low=90;
+ assert.equal(saved.saved.effect.low,15);
+});
+test('version one and legacy presets become steady without changing stored bytes',()=>{
+ const text=JSON.stringify({version:1,presets:[{...draft(),id:'old'}]});
+ const entries={[LIGHT_PRESETS_KEY]:text};
+ const reopened=read(entries);
+ assert.deepEqual(reopened.presets[0].effect,{mode:'steady',periodMs:1000,low:0,high:100,durationMs:null});
+ assert.equal(entries[LIGHT_PRESETS_KEY],text);
+ assert.equal(read({lightPreset:JSON.stringify(draft())}).presets[0].effect.mode,'steady');
+});
+test('invalid and missing version two effects are retained as unreadable data, never silently made steady',()=>{
+ for(const effect of [undefined,{mode:'flash',periodMs:1000,low:90,high:10,durationMs:null}]) {
+  const entries={[LIGHT_PRESETS_KEY]:JSON.stringify({version:2,presets:[{...draft(),id:'broken',effect}]})};
+  assert.ok(read(entries).error);
+ }
+ assert.throws(()=>saveLightPreset([],{...draft(),effect:{mode:'pulse',periodMs:100,low:0,high:100,durationMs:null}}));
+});
 test('legacy preset is preserved, converted to numeric values, and not resurrected after deletion',()=>{
  const old={lightPreset:JSON.stringify({values:lightPreset('Idle').map(String),selected}),lightPresetName:'Evening'};
  const first=read(old);assert.equal(first.error,undefined);assert.equal(first.presets.length,1);

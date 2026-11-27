@@ -7,6 +7,23 @@ import {commands} from '../../../core/commands.ts';
 import {defaultsHudPreferences} from '../../../app/library/preferences.ts';
 import {DemoBoundary} from '../../../app/session/DemoBoundary.ts';
 import type {ControllerSession} from '../../../app/session/ControllerSession.ts';
+import {readLightPresets} from '../../../app/library/lightPresets.ts';
+
+test('demo preset transfer preserves effects and version when another preset was saved concurrently',async()=>{
+ const {prefs,storage}=fixture();
+ const base={id:'old',name:'Old',values:Array(8).fill(100),selected:Array(8).fill(true)};
+ storage.save('lightPresets.v1',JSON.stringify({version:1,presets:[base]}));
+ const pulse={...base,id:'pulse',name:'Pulse',effect:{mode:'pulse',periodMs:1000,low:10,high:90,durationMs:null}};
+ await prefs.save('lightPresets.v1',JSON.stringify({version:2,presets:[{...base,effect:{mode:'steady',periodMs:1000,low:0,high:100,durationMs:null}},pulse]}));
+ storage.save('lightPresets.v1',JSON.stringify({version:1,presets:[base,{...base,id:'other',name:'Other'}]}));
+ await prefs.transfer({loadPreference:storage.load,savePreference:storage.save});
+ const stored=JSON.parse(storage.load('lightPresets.v1')!);
+ assert.equal(stored.version,2);
+ const reopened=readLightPresets(storage.load);
+ assert.equal(reopened.error,undefined);
+ assert.deepEqual(reopened.presets.find(p=>p.id==='pulse')?.effect,pulse.effect);
+ assert.equal(reopened.presets.find(p=>p.id==='other')?.effect.mode,'steady');
+});
 
 function fixture() {
   const saved = new Map<string,string>();

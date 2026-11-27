@@ -9,7 +9,7 @@ test('explicit save exports only the reviewed validated snapshot through the nat
  const review=reviewRecipeFile(JSON.stringify({...original,name:'Saved greeting'}));const writes:any[]=[];await saveReviewedRecipeFile(review,async(name,text)=>{writes.push({name,text});});assert.equal(writes.length,1);assert.equal(writes[0].name,'r2-recipe.json');assert.equal(JSON.parse(writes[0].text).name,'Saved greeting');
 });
 test('invalid, oversized and unsupported native imports fail before review or save',async()=>{
- for(const text of ['not JSON',' '.repeat(200001),JSON.stringify({...original,version:2}),JSON.stringify({...original,steps:[{id:'bad',atMs:0,durationMs:100,action:{type:'upload',data:[1]}}]})])await assert.rejects(chooseRecipeFile(async()=>text));
+ for(const text of ['not JSON',' '.repeat(200001),JSON.stringify({...original,version:3}),JSON.stringify({...original,steps:[{id:'bad',atMs:0,durationMs:100,action:{type:'upload',data:[1]}}]})])await assert.rejects(chooseRecipeFile(async()=>text));
  let writes=0;await assert.rejects(saveReviewedRecipeFile({recipe:original,text:'invalid',steps:0},async()=>{writes++;}));assert.equal(writes,0);
 });
 test('picker cancellation is propagated and does not produce a review or a successful save',async()=>{
