@@ -1,9 +1,28 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {DemoProtocolRunner} from '../../../app/session/DemoPlayback.ts';
+import {DemoPathRunner,DemoProtocolRunner} from '../../../app/session/DemoPlayback.ts';
 import {DemoSession} from '../../../app/session/DemoSession.ts';
 import {DemoPreferences} from '../../../app/session/DemoPreferences.ts';
 import type {Recipe,RunSnapshot} from '../../../core/automation.ts';
+test('path cleanup before a run leaves the demo idle',async()=>{
+ const runner=new DemoPathRunner(()=>{},()=>true);
+ await runner.cancel();await runner.cancel(false);await runner.cancel(true,true);
+ assert.deepEqual(runner.snapshot,{status:'idle',progress:0,segment:0});
+});
+test('path cancellation still invalidates a pending start without inventing a run',async()=>{
+ const runner=new DemoPathRunner(()=>{},()=>true);let ready!:()=>void;
+ const playing=runner.start({version:1,units:'preview',points:[{x:0,y:0},{x:1,y:0}],speedPercent:20,startOrientation:0},()=>new Promise<void>(r=>{ready=r;}));
+ await runner.cancel();ready();await playing;
+ assert.equal(runner.snapshot.status,'idle');
+});
+test('demo path pause, resume, and stop retain actual run status',async()=>{
+ const runner=new DemoPathRunner(()=>{},()=>true);
+ const playing=runner.start({version:1,units:'preview',points:[{x:0,y:0},{x:20,y:0}],speedPercent:20,startOrientation:0});
+ await new Promise(r=>setTimeout(r,10));assert.equal(runner.snapshot.status,'running');
+ await runner.cancel(true,true);await playing;assert.equal(runner.snapshot.status,'paused');
+ const resumed=runner.resume();assert.equal(runner.snapshot.status,'running');
+ await runner.cancel();await resumed;assert.equal(runner.snapshot.status,'cancelled');
+});
 const recipe:Recipe={version:1,name:'Short sound',steps:[{id:'sound',atMs:0,durationMs:30,action:{type:'audio',sector:184}}]};
 function fixture(){const port=new DemoSession(new DemoPreferences({load:()=>null,save:()=>{}},()=>null));const states:RunSnapshot[]=[];return{port,states,runner:new DemoProtocolRunner(port,s=>states.push(s))};}
 test('canceling a pending preview start prevents its resurrection',async()=>{
