@@ -63,3 +63,20 @@ test('preference read errors block writes instead of treating the collection as 
   await assert.rejects(saveSavedRecipe(port, valid), /Storage unavailable/);
   assert.equal(writes, 0);
 });
+
+test('delete removes only the reviewed saved protocol and preserves unrelated entries',async()=>{
+ const {deleteSavedRecipe}=await import('../../app/workshop/savedRecipes.ts');
+ const other={...valid,name:'Other'},port=stored(JSON.stringify([valid,other]));
+ await deleteSavedRecipe(port,valid);
+ assert.deepEqual(readSavedRecipes(port).recipes,[other]);
+ await saveSavedRecipe(port,valid);
+ assert.deepEqual(readSavedRecipes(port).recipes,[other,valid]);
+});
+test('delete rejects changed or damaged storage without overwriting it',async()=>{
+ const {deleteSavedRecipe}=await import('../../app/workshop/savedRecipes.ts');
+ for(const raw of ['broken',JSON.stringify([{...valid,steps:[{id:'wait',atMs:0,durationMs:1,action:{type:'wait'}}]}])]){
+  const port=stored(raw);
+  await assert.rejects(deleteSavedRecipe(port,valid));
+  assert.equal(port.loadPreference('automation.recipes.v1'),raw);
+ }
+});
