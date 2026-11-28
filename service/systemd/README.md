@@ -2,7 +2,7 @@
 
 Use `mech.service` to run the standalone controller service under systemd on
 Linux. For Home Assistant, use the
-[HACS integration](https://github.com/swishyswoosh/mech-hacs#installation).
+[Mech integration](https://github.com/swishyswoosh/mech-hacs#installation).
 
 Follow the [standalone service guide](../README.md) to build Mech,
 install its Bluetooth dependencies and create a configuration file before

@@ -23,15 +23,50 @@ npm run typecheck:service
 ```
 
 `verify` runs the unit suites, Android type checking, a web build and an Android
-JavaScript bundle. It does not install an APK or connect to hardware. APK build
-instructions are in the [Android README](android/README.md).
+JavaScript bundle.
 
 Android changes must remain compatible with Android 8 (API 26) and newer.
+
+## Android builds
+
+Install Node.js 24 or newer, JDK 21 or newer, a JDK 17 toolchain, and these
+Android SDK packages:
+
+- Platforms 37.0 and 37.2
+- Build Tools 36.0.0 and 37.0.0, and Platform Tools
+- NDK 27.1.12297006 and CMake 3.22.1
+
+Set `JAVA_HOME` and `ANDROID_HOME` to your Java and Android SDK installations.
+From the checkout's `android` directory, build an APK for local testing:
+
+```sh
+npm ci
+./gradlew :app:assembleOffline --no-daemon --console=plain
+```
+
+The output is `app/build/outputs/apk/offline/app-offline.apk`, signed with a
+development key. To install it over USB, enable USB debugging and authorize
+the computer on the phone, then run:
+
+```sh
+adb devices
+adb install -r app/build/outputs/apk/offline/app-offline.apk
+adb shell am start -n app.droid.mech/.MainActivity
+```
+
+Use `adb -s SERIAL` to select a device when more than one is attached.
+
+For an unsigned APK, run `./gradlew :app:assembleRelease --no-daemon --console=plain`.
+The output is `app/build/outputs/apk/release/app-release-unsigned.apk`; follow
+the [Android signing guide](https://developer.android.com/studio/publish/app-signing)
+to sign it before installation.
+
+The [F-Droid recipe](android/fdroid/metadata/app.droid.mech.yml) and
+[store listing](fastlane/metadata/android/en-US/) are included for F-Droid builds.
 
 ## Home Assistant shared source
 
 The [mech-hacs repository](https://github.com/swishyswoosh/mech-hacs) contains
 the Home Assistant integration, panel, blueprints and release tooling. Shared
 `app/`, `core/` and `web/` files are maintained here. Commit shared changes in
-Mech, then run `npm run sync:shared` from the HACS checkout. The sync records
-the Mech commit and checks for conflicting edits before copying files.
+Mech, then run `npm run sync:shared` from the HACS checkout.

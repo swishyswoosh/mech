@@ -8,7 +8,7 @@ combine actions into sequences.
 - [Web controller](web/README.md): run locally in Chrome with Bluetooth.
 - [Android APK download](https://github.com/swishyswoosh/mech/releases/download/android-v0.1.0/mech-android-0.1.0.apk):
   install on Android 8 or newer; see [installation instructions](android/README.md).
-- [Home Assistant](https://github.com/swishyswoosh/mech-hacs#installation): install through HACS.
+- [Home Assistant](https://github.com/swishyswoosh/mech-hacs#installation): install from Marketplace.
 
 To build the Web or Android controller, get the source first:
 
@@ -29,9 +29,9 @@ to run saved paths.
 
 ## Using Mech
 
-After connecting, open **Drive** for the cockpit or choose **Sounds** and
+After connecting, open **Cockpit** to drive or choose **Sounds** and
 **Lights** from the home screen. To combine actions into a sequence, open
-**Experiences → Protocols**. Display options are in **Settings**, where you can
+**Protocols → Open protocols**. Display options are in **Settings**, where you can
 also enable **Depot** for diagnostics and battery profiling.
 
 Before switching controllers, disconnect the droid in the app you were using
@@ -46,11 +46,9 @@ recharging, or **Start with a fully charged battery** immediately after a full
 recharge. Keep Mech open and connected during normal use so it can collect
 readings during quiet pauses.
 
-Mech finishes a cycle when it records a reading during a pause in activity
-while the droid reports Critical. If the battery runs out and the droid shuts down first, confirm that
-in Depot promptly. Collect another cycle if you recharge before reaching low
-battery, or if Depot reports too few readings after long gaps or continuous
-activity.
+Wait until Depot finishes recording the cycle before recharging. If the droid
+shuts down first, confirm that in Depot straight away. Mech may ask for another
+cycle if the readings are incomplete.
 
 After at least three complete cycles from a full charge to low battery, review
 the proposed profile and choose **Use this profile**. A percentage marked `~` estimates runtime

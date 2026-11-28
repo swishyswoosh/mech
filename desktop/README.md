@@ -9,7 +9,7 @@ Use the same Mech web controller on either platform:
 
 ## Windows
 
-> **Untested:** Windows setup has not been tested. Use at your own risk.
+Windows support has not been tested.
 
 Use Windows 10 or 11 with a Bluetooth Low Energy adapter and current Google
 Chrome. Install [Node.js LTS](https://nodejs.org/en/download) (24 or newer),

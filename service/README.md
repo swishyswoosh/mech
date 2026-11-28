@@ -1,7 +1,7 @@
 # Optional standalone controller service
 
 Run Mech on a Linux computer to control R2-D2's sounds and lights from a browser
-on that host. For Home Assistant, use the [HACS integration](https://github.com/swishyswoosh/mech-hacs#installation)
+on that host. For Home Assistant, use the [Mech integration](https://github.com/swishyswoosh/mech-hacs#installation)
 instead.
 
 ## Install and configure
@@ -16,7 +16,7 @@ npm --prefix web run build -- --base ./
 uv sync --frozen --project service/bluez
 ```
 
-Copy [`config.example.json`](config.example.json) to a private location. Set the
+Copy [`config.example.json`](config.example.json) to `service/config.local.json`. Set the
 droid's Bluetooth `address` and `name`, and check that `bluetooth.adapter` names
 your adapter (usually `hci0`).
 
@@ -39,7 +39,7 @@ sign in. Keep the configuration file and sign-in token private.
 From the checkout's root directory, start the service with your configuration:
 
 ```sh
-node --experimental-strip-types service/main.ts /private/path/service.json
+node --experimental-strip-types service/main.ts service/config.local.json
 ```
 
 Disconnect the droid from any other controller, then open
@@ -49,7 +49,7 @@ Disconnect the droid from any other controller, then open
 Open **Sounds** to search the sound library and play a selection, or **Lights**
 to adjust the droid's lighting. To save a combination, open **Lights → Presets →
 New preset**, enter a name and choose **Save preset**. For a sequence of light
-effects, open **Experiences → Protocols**.
+effects, open **Protocols → Open protocols**.
 Driving, dome movement and animations that move the droid are unavailable.
 
 When you leave the page, Mech stops the current activity and keeps the droid

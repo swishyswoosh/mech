@@ -5,4 +5,4 @@
 Drive your Sphero R2-D2, play its sounds and animations, adjust its lights,
 and create sequences of actions. Requires Android 8 or newer.
 
-[Installation and controls](https://github.com/swishyswoosh/mech/blob/android-v0.1.0/android/README.md)
+[Installation and controls](https://github.com/swishyswoosh/mech/blob/main/android/README.md)

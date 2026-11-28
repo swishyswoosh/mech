@@ -9,11 +9,11 @@ Draw and run paths, save lighting presets and create sequences of actions.
 The cockpit shows live sensor readings, and the Depot provides diagnostics
 and optional battery profiling. Light and dark themes are available.
 
-Switching away from R2D2 Control stops active control while retaining the Bluetooth
-connection. Disconnect puts the droid to sleep.
+Switching away from R2D2 Control stops the current activity while keeping
+Bluetooth connected.
 
 Requires a Sphero R2-D2 droid and Android 8 or newer with Bluetooth Low Energy.
-Android 8–11 require location permission for Bluetooth discovery; R2D2 Control does
-not use location data. Android 12 and newer use nearby-device permissions.
+Android 8–11 require location permission for Bluetooth discovery. Android 12
+and newer use nearby-device permissions.
 
 R2D2 Control is not affiliated with Sphero, Disney or Lucasfilm.

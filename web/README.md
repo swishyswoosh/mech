@@ -30,12 +30,13 @@ From the home screen, open **Sounds**, search for a sound and select **Play**.
 In **Lights**, choose the part of the droid you want to change and adjust its
 color or brightness. To keep a lighting combination, open **Presets**, choose
 **New preset**, enter a name and choose **Save preset**. Build sequences in
-**Experiences → Protocols** when you want to combine actions.
+**Protocols → Open protocols** when you want to combine actions.
 
 Mech stops the current activity when you switch tabs or windows, keeping
 Bluetooth connected so you can use the controls again when you return. Wait
-for stopping to finish before starting another action; if Mech reports a stop
-error, its controls stay disabled. Reloading the page requires reconnecting to
+for stopping to finish before starting another action. If a wheel stop fails,
+driving stays disabled until it succeeds; the other controls remain available.
+Reloading the page requires reconnecting to
 the droid, so stop activity before reloading for an update.
 
 ## Host a built copy
