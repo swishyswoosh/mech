@@ -1,0 +1,76 @@
+name: Android
+
+on:
+  push:
+    branches: [main]
+    tags: ['android-v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            android/package-lock.json
+            web/package-lock.json
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            25
+          cache: gradle
+          cache-dependency-path: |
+            android/**/*.gradle
+            android/gradle/wrapper/gradle-wrapper.properties
+      - name: Install dependencies
+        run: |
+          npm ci --prefix android
+          npm ci --prefix web
+      - name: Test controller
+        run: |
+          npm test
+          npm run test:native
+          npm run typecheck
+          npm run typecheck:service
+          npm run build:web
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager 'platforms;android-37.0' 'platforms;android-37.2' \
+            'build-tools;36.0.0' 'build-tools;37.0.0' \
+            'ndk;27.1.12297006' 'cmake;3.22.1'
+      - name: Build and lint Android
+        working-directory: android
+        run: |
+          ./gradlew -p buildSrc test --no-daemon --console=plain
+          ./gradlew :app:assembleRelease --no-daemon --console=plain \
+            -Pkotlin.compiler.execution.strategy=in-process
+      - name: Verify APK identity
+        shell: python
+        run: |
+          import os
+          import subprocess
+          from pathlib import Path
+          aapt = Path(os.environ['ANDROID_HOME']) / 'build-tools/37.0.0/aapt2'
+          apk = 'android/app/build/outputs/apk/release/app-release-unsigned.apk'
+          metadata = subprocess.check_output([str(aapt), 'dump', 'badging', apk], text=True)
+          assert "package: name='app.droid.mech'" in metadata
+          assert "minSdkVersion:'26'" in metadata
+          assert "launchable-activity: name='app.droid.mech.MainActivity'" in metadata

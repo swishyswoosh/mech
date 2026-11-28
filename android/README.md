@@ -5,23 +5,23 @@ works offline and connects directly to the droid over Bluetooth.
 
 ## Install and connect
 
-Download the signed [Mech 0.1.1 APK](https://github.com/swishyswoosh/mech/releases/download/android-v0.1.1/mech-android-0.1.1.apk)
-from the [Android release](https://github.com/swishyswoosh/mech/releases/tag/android-v0.1.1).
+Download the signed [Mech 0.1.2 APK](https://github.com/swishyswoosh/mech/releases/download/android-v0.1.2/mech-android-0.1.2.apk)
+from the [Android release](https://github.com/swishyswoosh/mech/releases/tag/android-v0.1.2).
 The release includes a SHA-256 checksum for verifying the download.
 
-The next version uses package ID `app.droid.mech`. Android installs it separately
-from version 0.1.1, so saved settings from the old app do not carry over.
+Version 0.1.2 uses package ID `app.droid.mech`. Android installs it alongside
+0.1.1 rather than updating that app, so saved settings, presets and battery
+history remain in the old installation.
 
 Open the APK on the phone, allow installation from your file manager when
 Android asks, and complete the installation prompt. If you are upgrading,
 stop any current activity first; installing an update restarts Mech and
 interrupts its Bluetooth connection.
 
-This is the first GitHub APK signed with Mech's release key. If an existing
-development or F-Droid build uses a different signing key, Android cannot
-install this APK over it. Uninstalling the old app removes its locally saved
-settings, presets and battery history. Later GitHub releases signed with the
-same release key can update this APK in place.
+GitHub APKs use Mech's release key. Builds with the same package ID and signing
+key can update each other in place; development and F-Droid builds signed with
+a different key cannot. Uninstalling an app removes its locally saved settings,
+presets and battery history.
 
 Before connecting, disconnect the droid from any other controller. Open Mech,
 grant its Bluetooth permissions and choose **Find** on the discovery screen,
