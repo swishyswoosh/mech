@@ -5,7 +5,7 @@ works offline and connects directly to the droid over Bluetooth.
 
 ## Install and connect
 
-Download the signed [Mech 0.1.0 APK](https://github.com/swishyswoosh/mech/releases/download/android-v0.1.0/mech-android-0.1.0.apk).
+Download the signed [R2D2 Control 0.1.0 APK](https://github.com/swishyswoosh/mech/releases/download/android-v0.1.0/mech-android-0.1.0.apk).
 
 Open the APK on the phone, allow installation from your file manager when
 Android asks, and complete the installation prompt. Stop any activity before
