@@ -10,8 +10,8 @@ android {
         applicationId 'app.droid.mech'
         minSdk rootProject.ext.minSdkVersion
         targetSdk rootProject.ext.targetSdkVersion
-        versionCode 17
-        versionName '0.1.2'
+        versionCode 18
+        versionName '0.1.0'
         manifestPlaceholders = [usesCleartextTraffic: 'false']
         externalNativeBuild {
             cmake {

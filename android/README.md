@@ -1,27 +1,16 @@
 # Android controller
 
-Mech runs on Android 8 or newer, including the Galaxy S9. The standalone APK
+Mech runs on Android 8 or newer. The standalone APK
 works offline and connects directly to the droid over Bluetooth.
 
 ## Install and connect
 
-Download the signed [Mech 0.1.2 APK](https://github.com/swishyswoosh/mech/releases/download/android-v0.1.2/mech-android-0.1.2.apk)
-from the [Android release](https://github.com/swishyswoosh/mech/releases/tag/android-v0.1.2).
-The release includes a SHA-256 checksum for verifying the download.
-
-Version 0.1.2 uses package ID `app.droid.mech`. Android installs it alongside
-0.1.1 rather than updating that app, so saved settings, presets and battery
-history remain in the old installation.
+Download the signed [Mech 0.1.0 APK](https://github.com/swishyswoosh/mech/releases/download/android-v0.1.0/mech-android-0.1.0.apk).
 
 Open the APK on the phone, allow installation from your file manager when
 Android asks, and complete the installation prompt. If you are upgrading,
 stop any current activity first; installing an update restarts Mech and
 interrupts its Bluetooth connection.
-
-GitHub APKs use Mech's release key. Builds with the same package ID and signing
-key can update each other in place; development and F-Droid builds signed with
-a different key cannot. Uninstalling an app removes its locally saved settings,
-presets and battery history.
 
 Before connecting, disconnect the droid from any other controller. Open Mech,
 grant its Bluetooth permissions and choose **Find** on the discovery screen,

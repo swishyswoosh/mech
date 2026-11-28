@@ -6,7 +6,7 @@ combine actions into sequences.
 ## Install
 
 - [Web controller](web/README.md): run locally in Chrome with Bluetooth.
-- [Android APK download](https://github.com/swishyswoosh/mech/releases/download/android-v0.1.2/mech-android-0.1.2.apk):
+- [Android APK download](https://github.com/swishyswoosh/mech/releases/download/android-v0.1.0/mech-android-0.1.0.apk):
   install on Android 8 or newer; see [installation instructions](android/README.md).
 - [Home Assistant](https://github.com/swishyswoosh/mech-hacs#installation): install through HACS.
 
