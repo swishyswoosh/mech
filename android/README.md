@@ -1,6 +1,6 @@
-# Android controller
+# R2D2 Control for Android
 
-Mech runs on Android 8 or newer. The standalone APK
+R2D2 Control runs on Android 8 or newer. The standalone APK
 works offline and connects directly to the droid over Bluetooth.
 
 ## Install and connect
@@ -9,10 +9,10 @@ Download the signed [Mech 0.1.0 APK](https://github.com/swishyswoosh/mech/releas
 
 Open the APK on the phone, allow installation from your file manager when
 Android asks, and complete the installation prompt. If you are upgrading,
-stop any current activity first; installing an update restarts Mech and
+stop any current activity first; installing an update restarts R2D2 Control and
 interrupts its Bluetooth connection.
 
-Before connecting, disconnect the droid from any other controller. Open Mech,
+Before connecting, disconnect the droid from any other controller. Open R2D2 Control,
 grant its Bluetooth permissions and choose **Find** on the discovery screen,
 then select your droid. Next time, choose its entry under **Saved droids** to
 reconnect. To change the displayed name after connecting, choose **Rename**,
@@ -29,9 +29,9 @@ Open **Experiences → Protocols** to build sequences of actions. To save a
 lighting combination for later, open **Lights → Presets → New preset**, enter
 a name and choose **Save preset**.
 
-If you switch to another app, Mech stops the activity and keeps Bluetooth
+If you switch to another app, R2D2 Control stops the activity and keeps Bluetooth
 connected. When you return, wait for stopping to finish before using the
-controls again. If a wheel stop fails, Mech displays an error and blocks driving
+controls again. If a wheel stop fails, R2D2 Control displays an error and blocks driving
 until the stop succeeds. Other controls remain available.
 
 Change theme and input preferences in **Settings**, then choose **Save
@@ -89,5 +89,5 @@ and applies its own signing key. An F-Droid build cannot replace an installed
 APK signed with a different key.
 
 The [F-Droid build recipe](fdroid/metadata/app.droid.mech.yml) and
-[store listing](../fastlane/metadata/android/en-US/) accompany the source. Mech
+[store listing](../fastlane/metadata/android/en-US/) accompany the source. R2D2 Control
 is not yet listed on F-Droid.
