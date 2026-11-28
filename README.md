@@ -5,8 +5,7 @@ combine actions into sequences.
 
 ## Install
 
-- [Web controller](web/README.md): run locally in Chrome with Bluetooth, including
-  [Windows setup](desktop/README.md#windows).
+- [Web controller](web/README.md): run locally in Chrome with Bluetooth.
 - [Android APK download](https://github.com/swishyswoosh/mech/releases/download/android-v0.1.1/mech-android-0.1.1.apk):
   install on Android 8 or newer; see [installation instructions](android/README.md).
 - [Home Assistant](https://github.com/swishyswoosh/mech-hacs#installation): install through HACS.
@@ -18,8 +17,12 @@ git clone https://github.com/swishyswoosh/mech.git
 cd mech
 ```
 
-The web controller also supports a [macOS Bluetooth bridge](desktop/README.md#macos-bluetooth-bridge).
-For a dedicated Linux host, use the [standalone service](service/README.md).
+Platform options for the web controller:
+
+- **macOS:** Chrome Bluetooth or the optional [Bluetooth bridge](desktop/README.md#macos-bluetooth-bridge).
+- **Linux:** [Standalone service](service/README.md) for a dedicated host.
+- **Windows:** Chrome Bluetooth; see [Windows setup](desktop/README.md#windows) (untested).
+
 The Home Assistant panel includes driving and dome controls, while automations
 and the standalone service are limited to sounds and lights. Use Web or Android
 to run saved paths.
