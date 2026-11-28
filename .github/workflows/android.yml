@@ -51,6 +51,10 @@ jobs:
           npm run typecheck
           npm run typecheck:service
           npm run build:web
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          log-accepted-android-sdk-licenses: false
       - name: Install Android SDK packages
         run: |
           sdkmanager 'platforms;android-37.0' 'platforms;android-37.2' \
