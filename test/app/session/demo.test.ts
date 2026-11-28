@@ -9,7 +9,7 @@ import {DemoBoundary} from '../../../app/session/DemoBoundary.ts';
 import type {ControllerSession} from '../../../app/session/ControllerSession.ts';
 import {readLightPresets} from '../../../app/library/lightPresets.ts';
 
-test('demo preset transfer preserves effects and version when another preset was saved concurrently',async()=>{
+test('offline preset transfer preserves effects and version when another preset was saved concurrently',async()=>{
  const {prefs,storage}=fixture();
  const base={id:'old',name:'Old',values:Array(8).fill(100),selected:Array(8).fill(true)};
  storage.save('lightPresets.v1',JSON.stringify({version:1,presets:[base]}));
@@ -32,7 +32,7 @@ function fixture() {
   const demo = new DemoSession(prefs);
   return {demo,prefs,saved,storage};
 }
-test('demo controls update local visuals without telemetry, packets or timers', async t => {
+test('offline controls update local visuals without telemetry, packets or timers', async t => {
   const {demo} = fixture();
   const interval=t.mock.method(globalThis,'setInterval');
   const events: unknown[]=[]; demo.subscribeEvents(e=>events.push(e));
@@ -45,7 +45,7 @@ test('demo controls update local visuals without telemetry, packets or timers', 
   assert.deepEqual(s.packets,[]); assert.deepEqual(events,[]); assert.equal(interval.mock.callCount(),0);
   await demo.release(); assert.deepEqual(demo.store.getSnapshot().demo?.drive,[0,0]);
 });
-test('revocation fences retained callbacks and erases every transient demo value', async () => {
+test('revocation fences retained callbacks and erases every transient offline value', async () => {
   const {demo}=fixture(); let cancellations=0;
   demo.registerCancel(()=>cancellations++);
   demo.drive(1,1); await demo.setDome(90); demo.validateWheels();
@@ -56,7 +56,7 @@ test('revocation fences retained callbacks and erases every transient demo value
   assert.equal(demo.store.getSnapshot().demo?.playback,undefined);
   assert.deepEqual(demo.store.getSnapshot().demo?.drive,[0,0]);
 });
-test('only allowed edits persist; demo gear, route and calibration do not transfer', async () => {
+test('only allowed edits persist; offline gear, route and calibration do not transfer', async () => {
   const {demo,prefs,saved,storage}=fixture();
   const settings={version:1,hud:defaultsHudPreferences(),interface:{theme:'dark',defaultSpeed:25,largeLabels:false}};
   storage.save('controllerSettings',JSON.stringify(settings));
@@ -72,7 +72,7 @@ test('only allowed edits persist; demo gear, route and calibration do not transf
   assert.equal(transferred.interface.theme,'light');
   assert.deepEqual([...writes.keys()].sort(),['controllerSettings','lightPresets.v1','automation.recipes.v1','device.light-recipe.v1','hudIntensity','depotEnabled'].sort());
 });
-test('demo is never admitted for connecting, paused, failed or retained-stop sessions', () => {
+test('offline controls are never admitted for connecting, paused, failed or retained-stop sessions', () => {
   for(const state of ['ready','scanning','connecting','paused','failed','stopping','sleeping','sleep-requested','awaiting-restart']) {
     assert.equal(canDemonstrate(new SessionStore({state,detail:'',packets:[]}).getSnapshot()),false,state);
   }
@@ -82,7 +82,7 @@ test('demo is never admitted for connecting, paused, failed or retained-stop ses
     assert.equal(canDemonstrate({...s,stopFailure:'unconfirmed'}),false);
   }
 });
-test('connection retires held demo input before opening the real session and transfers only saved edits',async()=>{
+test('connection retires held offline input before opening the real session and transfers only saved edits',async()=>{
   const {storage}=fixture();
   const store=new SessionStore({state:'disconnected',detail:'',packets:[]});
   const state=(value:string)=>store.update({state:value,detail:'',packets:[]},{motionArmed:false,stopping:false,wheelsValidated:false,activity:{source:null,label:'',sources:{automation:'',experience:''}}});
@@ -102,21 +102,21 @@ test('connection retires held demo input before opening the real session and tra
   state('disconnected');assert.notEqual(boundary.getSnapshot().session,demo);
   assert.deepEqual(boundary.getSnapshot().session.store.getSnapshot().demo?.drive,[0,0]);detach();
 });
-test('queued transient writes cannot refill a retired demo',async()=>{
+test('queued transient writes cannot refill a retired offline session',async()=>{
   const {demo,prefs}=fixture();
   const save=demo.savePreference('automation.path.v1','old route');
   demo.revoke();prefs.resetTransient();await save;
   assert.equal(prefs.load('automation.path.v1'),null);
 });
-test('unreadable saved demo edits do not prevent controls or destroy original bytes',async()=>{
+test('unreadable saved offline edits do not prevent controls or destroy original bytes',async()=>{
   const saved=new Map([['demoEdits.v1','broken']]);
   const prefs=new DemoPreferences({load:k=>saved.get(k)??null,save:(k,v)=>{saved.set(k,v);}},()=>null);
   const demo=new DemoSession(prefs);await demo.setDome(30);
   assert.equal(demo.store.getSnapshot().demo?.dome,30);
-  await assert.rejects(prefs.save('hudIntensity','0.5'),/saved demo/i);
+  await assert.rejects(prefs.save('hudIntensity','0.5'),/saved offline/i);
   assert.equal(saved.get('demoEdits.v1'),'broken');
 });
-test('legacy saved gear survives a demo theme edit while demo shifter changes do not',async()=>{
+test('legacy saved gear survives an offline theme edit while offline shifter changes do not',async()=>{
   const {prefs,storage}=fixture();const hud=defaultsHudPreferences();hud.gear=2;
   storage.save('cockpitPreferences',JSON.stringify(hud));
   await prefs.save('controllerSettings',JSON.stringify({version:1,hud:{...hud,gear:0},interface:{theme:'light'}}));
@@ -149,7 +149,7 @@ test('external connection transfers saved edits before presenting real controls 
   assert.equal(boundary.getSnapshot().session,real);assert.equal(boundary.getSnapshot().pending,false);
   assert.equal(storage.load('hudIntensity'),'0.6');detach();
 });
-test('selecting a different connected droid cannot receive the previous demo profile edits',async()=>{
+test('selecting a different connected droid cannot receive the previous offline profile edits',async()=>{
  const {storage}=fixture();const store=new SessionStore({state:'disconnected',detail:'',packets:[]});
  const state=(value:string,id:string)=>store.update({state:value,detail:'',packets:[]},{droidId:id,motionArmed:false,stopping:false,wheelsValidated:false,activity:{source:null,label:'',sources:{automation:'',experience:''}}});
  state('disconnected','a');const writes:unknown[]=[];
@@ -159,7 +159,7 @@ test('selecting a different connected droid cannot receive the previous demo pro
  await demo.savePreference('hudIntensity','0.3');await demo.reconnectDroid('b',[]);
  assert.deepEqual(writes,[]);assert.ok(storage.load('demoEdits.v1')?.includes('0.3'));detach();
 });
-test('independent demo views preserve each other’s saved edits and concurrent saves during transfer',async()=>{
+test('independent offline views preserve each other’s saved edits and concurrent saves during transfer',async()=>{
  const {storage}=fixture();const a=new DemoPreferences(storage,storage.load),b=new DemoPreferences(storage,storage.load);
  await a.save('hudIntensity','0.3');await b.save('depotEnabled','true');
  const c=new DemoPreferences(storage,storage.load);assert.equal(c.load('hudIntensity'),'0.3');assert.equal(c.load('depotEnabled'),'true');
@@ -168,7 +168,7 @@ test('independent demo views preserve each other’s saved edits and concurrent 
  assert.equal(new DemoPreferences(storage,storage.load).load('services'),'[]');
  assert.equal(target.get('hudIntensity'),'0.3');assert.equal(target.get('depotEnabled'),'true');
 });
-test('failed discovery returns to demo only after transport teardown is confirmed',async()=>{
+test('failed discovery returns to offline controls only after transport teardown is confirmed',async()=>{
  const {DroidSession}=await import('../../../app/session/DroidSession.ts');
  let closes=0;
  const session=new DroidSession({preferences:{load:()=>null,save:()=>{}},factory:{authorizedDroids:async()=>[],open:async()=>({id:'test',name:'Test',transport:{
