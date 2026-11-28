@@ -1,7 +1,7 @@
-import local.r2controller.DrivePointerOwners;
-import local.r2controller.SliderScale;
-import local.r2controller.RelativeThumbpad;
-import local.r2controller.ThumbpadGeometry;
+import app.droid.mech.DrivePointerOwners;
+import app.droid.mech.SliderScale;
+import app.droid.mech.RelativeThumbpad;
+import app.droid.mech.ThumbpadGeometry;
 public final class NativeInputTest {
  public static void main(String[] args){
   if(!ThumbpadGeometry.contains(200,200,100,100)||ThumbpadGeometry.contains(200,200,0,0)||ThumbpadGeometry.contains(200,200,190,100))throw new AssertionError("Only the stationary joystick circle may engage drive");

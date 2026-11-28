@@ -1,4 +1,4 @@
-package local.r2controller;
+package app.droid.mech;
 import java.util.*;
 public final class DrivePulseFramesTest {
  private static byte[] frame(int mode,int[] data,int flags,int seq){ArrayList<Integer> body=new ArrayList<>(Arrays.asList(flags,22,mode,seq));int sum=flags+22+mode+seq;for(int value:data){body.add(value);sum+=value;}body.add((~sum)&255);ArrayList<Byte> bytes=new ArrayList<>();bytes.add((byte)0x8d);for(int value:body){if(value==0x8d){bytes.add((byte)0xab);bytes.add((byte)5);}else if(value==0xd8){bytes.add((byte)0xab);bytes.add((byte)0x50);}else if(value==0xab){bytes.add((byte)0xab);bytes.add((byte)0x23);}else bytes.add((byte)value);}bytes.add((byte)0xd8);byte[] result=new byte[bytes.size()];for(int i=0;i<result.length;i++)result[i]=bytes.get(i);return result;}

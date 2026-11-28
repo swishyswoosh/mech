@@ -2,16 +2,16 @@ apply plugin: 'com.android.application'
 apply plugin: 'com.facebook.react'
 react { root = file('..'); reactNativeDir = file('../node_modules/react-native'); codegenDir = file('../node_modules/@react-native/codegen'); cliFile = file('../node_modules/react-native/cli.js'); entryFile = file('../index.js'); extraPackagerArgs = ['--max-workers', '2']; autolinkLibrariesWithApp() }
 android {
-    namespace 'local.r2controller'
+    namespace 'app.droid.mech'
     compileSdk { version = release(37) { minorApiLevel = 2 } }
     ndkVersion rootProject.ext.ndkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
     defaultConfig {
-        applicationId 'local.r2controller'
+        applicationId 'app.droid.mech'
         minSdk rootProject.ext.minSdkVersion
         targetSdk rootProject.ext.targetSdkVersion
-        versionCode 16
-        versionName '0.1.1'
+        versionCode 17
+        versionName '0.1.2'
         manifestPlaceholders = [usesCleartextTraffic: 'false']
         externalNativeBuild {
             cmake {

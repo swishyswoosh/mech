@@ -9,6 +9,9 @@ Download the signed [Mech 0.1.1 APK](https://github.com/swishyswoosh/mech/releas
 from the [Android release](https://github.com/swishyswoosh/mech/releases/tag/android-v0.1.1).
 The release includes a SHA-256 checksum for verifying the download.
 
+The next version uses package ID `app.droid.mech`. Android installs it separately
+from version 0.1.1, so saved settings from the old app do not carry over.
+
 Open the APK on the phone, allow installation from your file manager when
 Android asks, and complete the installation prompt. If you are upgrading,
 stop any current activity first; installing an update restarts Mech and
@@ -74,7 +77,7 @@ on the phone, then run:
 ```sh
 adb devices
 adb install -r app/build/outputs/apk/offline/app-offline.apk
-adb shell am start -n local.r2controller/.MainActivity
+adb shell am start -n app.droid.mech/.MainActivity
 ```
 
 Use `adb -s SERIAL` to select a device if more than one is attached.
@@ -96,6 +99,6 @@ The unsigned APK must be signed before installation. F-Droid builds from source
 and applies its own signing key. An F-Droid build cannot replace an installed
 APK signed with a different key.
 
-The [F-Droid build recipe](fdroid/metadata/local.r2controller.yml) and
+The [F-Droid build recipe](fdroid/metadata/app.droid.mech.yml) and
 [store listing](../fastlane/metadata/android/en-US/) accompany the source. Mech
 is not yet listed on F-Droid.

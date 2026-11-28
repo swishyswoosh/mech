@@ -1,4 +1,4 @@
-import local.r2controller.CockpitGamepadState;
+import app.droid.mech.CockpitGamepadState;
 public final class CockpitGamepadStateTest {
  public static void main(String[] args){
   CockpitGamepadState state=new CockpitGamepadState();state.start(4);

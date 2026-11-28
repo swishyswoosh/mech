@@ -15,7 +15,7 @@ class ModernDependencyVisitor extends ClassVisitor {
    next.visitVarInsn(Opcodes.ALOAD, 0)
    if (statusBar && name == 'setStatusBarVisibility') next.visitVarInsn(Opcodes.ILOAD, 1)
    if (statusBar && name == 'setStatusBarStyle') next.visitVarInsn(Opcodes.ALOAD, 1)
-   next.visitMethodInsn(Opcodes.INVOKESTATIC, 'local/r2controller/ModernDependencyApis', name, descriptor, false)
+   next.visitMethodInsn(Opcodes.INVOKESTATIC, 'app/droid/mech/ModernDependencyApis', name, descriptor, false)
    next.visitInsn(Opcodes.RETURN)
    next.visitMaxs(statusBar ? 2 : 1,statusBar ? 2 : 1)
    next.visitEnd()
@@ -24,14 +24,14 @@ class ModernDependencyVisitor extends ClassVisitor {
   return new MethodVisitor(Opcodes.ASM9,next) {
    @Override void visitMethodInsn(int op,String owner,String calledName,String desc,boolean itf) {
     if (owner == 'android/graphics/drawable/Drawable' && calledName == 'setColorFilter' && desc == '(ILandroid/graphics/PorterDuff$Mode;)V') {
-     super.visitMethodInsn(Opcodes.INVOKESTATIC,'local/r2controller/ModernDependencyApis',calledName,'(Landroid/graphics/drawable/Drawable;ILandroid/graphics/PorterDuff$Mode;)V',false)
+     super.visitMethodInsn(Opcodes.INVOKESTATIC,'app/droid/mech/ModernDependencyApis',calledName,'(Landroid/graphics/drawable/Drawable;ILandroid/graphics/PorterDuff$Mode;)V',false)
     } else if (className.startsWith('com.facebook.react.uimanager.ReactAccessibilityDelegate') && owner == 'android/os/Handler' && calledName == '<init>' && desc == '()V') {
      super.visitMethodInsn(Opcodes.INVOKESTATIC,'android/os/Looper','getMainLooper','()Landroid/os/Looper;',false)
      super.visitMethodInsn(op,owner,calledName,'(Landroid/os/Looper;)V',itf)
     } else if (owner == 'androidx/core/view/ViewCompat' && calledName == 'getImportantForAccessibility' && desc == '(Landroid/view/View;)I') {
-     super.visitMethodInsn(Opcodes.INVOKESTATIC,'local/r2controller/ModernDependencyApis','importantForAccessibility',desc,false)
+     super.visitMethodInsn(Opcodes.INVOKESTATIC,'app/droid/mech/ModernDependencyApis','importantForAccessibility',desc,false)
     } else if (owner == 'androidx/core/view/ViewCompat' && calledName == 'onInitializeAccessibilityNodeInfo' && desc == '(Landroid/view/View;Landroidx/core/view/accessibility/AccessibilityNodeInfoCompat;)V') {
-     super.visitMethodInsn(Opcodes.INVOKESTATIC,'local/r2controller/ModernDependencyApis','initializeAccessibility',desc,false)
+     super.visitMethodInsn(Opcodes.INVOKESTATIC,'app/droid/mech/ModernDependencyApis','initializeAccessibility',desc,false)
     } else super.visitMethodInsn(op,owner,calledName,desc,itf)
    }
    @Override void visitFieldInsn(int op,String owner,String fieldName,String desc) {

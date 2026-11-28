@@ -10,7 +10,7 @@ java_home = os.environ.get('JAVA_HOME')
 def executable(name):
     return str(Path(java_home) / 'bin' / name) if java_home else name
 sources = []
-for source in (root / 'android/app/src/main/java/local/r2controller').glob('*.java'):
+for source in (root / 'android/app/src/main/java/app/droid/mech').glob('*.java'):
     text = source.read_text()
     if not any(package in text for package in ('android.', 'androidx.', 'com.facebook.')):
         sources.append(source)

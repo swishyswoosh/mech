@@ -17,7 +17,7 @@ class ModernDependencyVisitorTest {
     }
    }
   },0)
-  assertEquals(['local/r2controller/ModernDependencyApis.initDisplayMetrics(Landroid/content/Context;)V'],calls)
+  assertEquals(['app/droid/mech/ModernDependencyApis.initDisplayMetrics(Landroid/content/Context;)V'],calls)
  }
  @Test void replacesActiveStatusBarPathWithoutLegacyWindowFlags() {
   def out = new ClassWriter(0)
@@ -34,7 +34,7 @@ class ModernDependencyVisitorTest {
     }
    }
   },0)
-  assertEquals(['local/r2controller/ModernDependencyApis.setStatusBarVisibility(Landroid/view/Window;Z)V'],calls)
+  assertEquals(['app/droid/mech/ModernDependencyApis.setStatusBarVisibility(Landroid/view/Window;Z)V'],calls)
  }
  @Test void textInputColorFilterUsesObjectOverload() {
   def out=new ClassWriter(0)
@@ -52,6 +52,6 @@ class ModernDependencyVisitorTest {
     }
    }
   },0)
-  assertEquals(['local/r2controller/ModernDependencyApis.setColorFilter(Landroid/graphics/drawable/Drawable;ILandroid/graphics/PorterDuff$Mode;)V'],calls)
+  assertEquals(['app/droid/mech/ModernDependencyApis.setColorFilter(Landroid/graphics/drawable/Drawable;ILandroid/graphics/PorterDuff$Mode;)V'],calls)
  }
 }

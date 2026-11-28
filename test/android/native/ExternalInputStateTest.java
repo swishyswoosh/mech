@@ -1,4 +1,4 @@
-import local.r2controller.ExternalInputState;
+import app.droid.mech.ExternalInputState;
 public final class ExternalInputStateTest {
  public static void main(String[] args){
   ExternalInputState input=new ExternalInputState();input.start(7);if(!input.held())throw new AssertionError("Unknown LB falsely released");if(input.x()!=0||input.y()!=0)throw new AssertionError("Activation invented movement");

@@ -1,0 +1,1 @@
+Android package ID changed to app.droid.mech. This installs separately from the previous app; saved settings do not carry over.

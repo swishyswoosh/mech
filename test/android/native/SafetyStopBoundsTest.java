@@ -1,4 +1,4 @@
-package local.r2controller;
+package app.droid.mech;
 public final class SafetyStopBoundsTest {
  public static void main(String[] args) {
   for(int size:new int[]{1,93,113,128})SafetyStopFrames.validate(new byte[size]);

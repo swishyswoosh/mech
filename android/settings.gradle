@@ -3,7 +3,7 @@ plugins { id("com.facebook.react.settings") }
 extensions.configure(com.facebook.react.ReactSettingsExtension) { ex -> ex.autolinkLibrariesFromCommand(
     ["node", file("node_modules/react-native/cli.js").absolutePath, "config"],
     rootDir,
-    files("package-lock.json", "package.json", "react-native.config.js")
+    files("package-lock.json", "package.json", "react-native.config.js", "app/build.gradle")
 ) }
 rootProject.name = 'R2Controller'
 include ':app'

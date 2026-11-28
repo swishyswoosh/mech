@@ -1,6 +1,6 @@
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
-import local.r2controller.LocalContent;
+import app.droid.mech.LocalContent;
 public final class LocalContentTest {
  public static void main(String[] args) throws Exception {
   if(!LocalContent.sha256("abc").equals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"))throw new AssertionError("SHA-256 differs from standard vector");

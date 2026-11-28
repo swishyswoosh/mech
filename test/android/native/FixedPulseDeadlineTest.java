@@ -1,4 +1,4 @@
-package local.r2controller;
+package app.droid.mech;
 public final class FixedPulseDeadlineTest {
  private static void check(boolean condition){if(!condition)throw new AssertionError();}
  public static void main(String[] args){
