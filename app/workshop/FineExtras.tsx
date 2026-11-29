@@ -227,9 +227,6 @@ export function FineExtras({
       {!!(presetRead.error || savedPresetName.error) && <Text accessibilityRole="alert">{presetRead.error || savedPresetName.error}</Text>}
       {page === "Dome & Stance" && (
         <>
-          <Text style={s.heading}>
-            Articulation feedback and advanced stance
-          </Text>
           <View style={{gap: 5}}>
           <Action
             title="Query dome position"
@@ -305,7 +302,6 @@ export function FineExtras({
       )}
       {page === "Lights" && (
         <>
-          <Text style={s.heading}>Individual LED channels</Text>
           <View style={s.row}>
           {Platform.OS === "web" &&
             [0, 3].map((offset) => (
@@ -438,7 +434,6 @@ export function FineExtras({
       )}
       {page === "Drive" && (
         <>
-          <Text style={s.heading}>Advanced bounded drive controls</Text>
           <Text>
             {Platform.OS === "android"
               ? executeNativePulse

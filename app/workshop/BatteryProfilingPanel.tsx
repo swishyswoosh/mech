@@ -192,7 +192,8 @@ export function BatteryProfilingPanel({
             {s.runs.map((r, i) => (
               <Button
                 key={r.id}
-                label={`Cycle ${i + 1}${r.id === run.id ? ' (shown)' : ''}`}
+                label={`Cycle ${i + 1}`}
+                selected={r.id === run.id}
                 onPress={() => setSelected(r.id)}
               />
             ))}
