@@ -65,9 +65,11 @@ export function BatteryProfilingPanel({
         {!ready && s.devices.length > 1 && (
           <View style={depotLayout.row}>
             {s.devices.map((d) => (
+              <View key={d.key} style={{gap: 4}}>
+              <HudText>{d.name}</HudText>
               <Button
-                key={d.key}
-                label={`Review ${d.name}${d.key === s.deviceKey ? ' (selected)' : ''}`}
+                label="Review"
+                selected={d.key === s.deviceKey}
                 disabled={busy}
                 onPress={() => {
                   try {
@@ -77,6 +79,7 @@ export function BatteryProfilingPanel({
                   }
                 }}
               />
+              </View>
             ))}
           </View>
         )}
