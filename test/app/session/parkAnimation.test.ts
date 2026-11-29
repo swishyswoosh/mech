@@ -64,3 +64,11 @@ test('LED cleanup waits for the complete schedule after delayed launch',async()=
  await runParkAnimation(timeline,{...port,now:()=>now,wait:async ms=>{now+=ms;},execute:async()=>{now+=200;},finishLights:async()=>{finished=now;}});
  assert.equal(finished,1200);
 });
+test('expired manual animation requests never enter session startup',async()=>{
+ const {DroidSession}=await import('../../../app/session/DroidSession.ts');
+ const {RemoteSession}=await import('../../../web/remoteSession.ts');
+ const {commands}=await import('../../../core/commands.ts');
+ const {CommandExpiredError}=await import('../../../core/gates.ts');
+ for(const session of [DroidSession.prototype,RemoteSession.prototype])
+  await assert.rejects(session.executeManual(commands.animation(7),{current:()=>false}),CommandExpiredError);
+});
