@@ -1,3 +1,4 @@
+import {commandEvidence} from "./commandEvidence.ts";
 import { DroidSession } from "../app/session/DroidSession.ts";
 import type { PreferenceStore, SessionSnapshot, TransportFactory } from "../app/session/types.ts";
 import type { R2Controller } from "../core/controller.ts";
@@ -206,7 +207,7 @@ export function createDroidRuntime(config: {
           return {
             state: "dispatched",
             confirmation: "ack",
-            evidence: { did: packet.did, cid: packet.cid, sequence: packet.seq },
+            evidence: commandEvidence(packet),
           };
         },
       };
@@ -232,7 +233,7 @@ export function createDroidRuntime(config: {
           return {
             state: "dispatched",
             confirmation: "ack",
-            evidence: { did: packet.did, cid: packet.cid, sequence: packet.seq },
+            evidence: commandEvidence(packet),
           };
         },
       };
