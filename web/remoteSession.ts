@@ -705,7 +705,12 @@ export class RemoteSession implements ControllerSession {
       if (droids.length !== 1) throw Error("Choose an enrolled droid from Saved droids.");
       await this.selectDroid(droids[0].id);
     }
-    await this.operation("connection.connect");
+    const selection=this.selectionGeneration,generation=this.activityGeneration;
+    const current=()=>selection===this.selectionGeneration&&generation===this.activityGeneration&&!this.focusPaused;
+    if(!current())throw Error('Connection canceled');
+    await this.request('ui/heartbeat','POST',{client_id:this.clientId,droid_id:this.droid,visible:true});
+    assertCommandCurrent(current);
+    await this.operation("connection.connect",{},false,current);
     this.stopFailure = undefined;
     await this.refresh();
   }

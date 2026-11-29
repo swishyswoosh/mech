@@ -38,3 +38,17 @@ test('remote Protocol drops expired admission after open or challenge without re
   await port.stop();port.dispose();
  }
 });
+
+test('explicit connect acquires visibility admission while offline polling stays stopped',async t=>{
+ const requests:string[]=[];
+ const port=new RemoteSession({base:'https://fixture/api/v1/',clientId:'test',fetch:async(url)=>{
+  const path=String(url);requests.push(path);
+  const value=path.endsWith('/preferences')?{revision:0,values:{}}:path.includes('/catalogs/')?{items:[]}:path.endsWith('/operations')?{operation_id:'op',state:'completed'}:path.endsWith('/r2')?{droid_id:'r2',session:new SessionStore({state:'disconnected',detail:'',packets:[]}).getSnapshot()}:{};
+  return new Response(JSON.stringify(value));
+ }});
+ t.after(()=>port.dispose());await port.selectDroid('r2');
+ assert.equal(requests.some(p=>p.endsWith('/heartbeat')),false);
+ await port.connect([]);
+ const heartbeat=requests.findIndex(p=>p.endsWith('/heartbeat'));
+ assert.ok(heartbeat>=0);assert.ok(heartbeat<requests.findIndex(p=>p.endsWith('/operations')));
+});
