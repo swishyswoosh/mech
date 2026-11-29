@@ -51,3 +51,29 @@ test('a stalled Park animation acknowledgment expires without renewing its lease
  assert.equal(renewals,0);release();await playing;
  assert.equal(sent.length,1);assert.equal(states.at(-1)?.status,'failed');assert.match(states.at(-1)?.error??'',/expired/);
 });
+
+test('audio-only Park animations repeat after delayed stop acknowledgments',async()=>{
+ let now=0,sounds=0;const states:RunSnapshot[]=[];
+ const runner=new AutomationRunner({parked:true,replaceSources:async()=>{},armMotion(){},stop:async()=>{},
+  parkAnimation:{prepareLights:async()=>{throw Error('No LED preparation expected');},readDome:async()=>{throw Error('No dome read expected');},startLights:async()=>{},finishLights:async()=>{throw Error('No LED cleanup expected');}},
+  execute:async c=>{if(c.did===26&&c.cid===7)sounds++;now+=40;},
+ },s=>states.push(s),{now:()=>now,wait:async ms=>{now+=ms;}});
+ await runner.play({version:1,name:'Audio repeats',steps:[{id:'a',atMs:0,durationMs:500,repeat:2,action:{type:'animation',id:55}}]});
+ assert.equal(states.at(-1)?.status,'completed',states.at(-1)?.error);assert.equal(sounds,2);
+});
+
+test('Park animation replaces a preceding static light owner before starting its LED schedule',async()=>{
+ const {ResourceArbiter}=await import('../../core/ownership.ts');
+ const {compileNordicInlineLedRecipe}=await import('../../core/ramRecipe.ts');
+ const owners=new ResourceArbiter();let now=0,lights=0,replacements=0;
+ const states:RunSnapshot[]=[];
+ const execute=async(c:any)=>{const conflict=owners.conflicts(c);if(conflict)throw conflict;owners.accept(c);};
+ const runner=new AutomationRunner({parked:true,replaceSources:async()=>{replacements++;now+=320;owners.clear();},armMotion(){},stop:async()=>{},
+  parkAnimation:{prepareLights:async()=>{},readDome:async()=>0,startLights:async recipe=>{await execute(compileNordicInlineLedRecipe(recipe).command);lights++;},finishLights:async()=>{owners.confirmDeviceLightsReleased();}},execute,
+ },s=>states.push(s),{now:()=>now,wait:async ms=>{now+=ms;}});
+ await runner.play({version:1,name:'Lights then animation',steps:[
+  {id:'lights',atMs:0,durationMs:100,action:{type:'lights',values:[1,2,3,4,5,6,7,8]}},
+  {id:'animation',atMs:100,durationMs:1000,action:{type:'animation',id:30}},
+ ]});
+ assert.equal(states.at(-1)?.status,'completed',states.at(-1)?.error);assert.equal(lights,1);assert.equal(replacements,2);
+});
