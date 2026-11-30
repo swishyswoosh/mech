@@ -10,10 +10,21 @@ import {selectedLightCommand} from '../../../core/lightEffects.ts';
 test('stopping Panic preview restores the previous lights while stopping wheels and sound',async()=>{
  const {runner,port}=fixture();
  await port.execute(selectedLightCommand([1,2,3,4,5,6,7,8],Array(8).fill(true)));
- const playing=runner.play(panicProtocol(2000));
- await new Promise(r=>setTimeout(r,30));
- assert.equal(port.store.getSnapshot().demo?.lights[0],255);
- await runner.cancel();await playing;
+ let timeout:ReturnType<typeof setTimeout>;
+ let unsubscribe=()=>{};
+ const lightsStarted=new Promise<void>((resolve,reject)=>{
+  timeout=setTimeout(()=>reject(new Error('Panic preview did not start its lights')),2000);
+  unsubscribe=port.store.subscribe(()=>{
+   if(port.store.getSnapshot().demo?.lights[0]===255)resolve();
+  });
+ });
+ const playing=runner.play(panicProtocol(2000),()=>new Promise(resolve=>setTimeout(resolve,50)));
+ try {
+  await lightsStarted;
+  assert.equal(port.store.getSnapshot().demo?.lights[0],255);
+ } finally {
+  clearTimeout(timeout!);unsubscribe();await runner.cancel();await playing;
+ }
  assert.deepEqual(port.store.getSnapshot().demo?.lights,[1,2,3,7,4,5,6,8]);
  assert.deepEqual(port.store.getSnapshot().demo?.drive,[0,0]);
  assert.equal(port.store.getSnapshot().demo?.playback,undefined);
