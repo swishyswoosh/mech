@@ -41,6 +41,10 @@ the droid, so stop activity before reloading for an update.
 
 ## Host a built copy
 
+Download the [Mech Web 0.1.0 ZIP](https://github.com/swishyswoosh/mech/releases/download/web-v0.1.0/mech-web-0.1.0.zip)
+and extract it to your web server's directory. Serve it over HTTPS or localhost;
+opening the HTML file directly is not supported.
+
 Build and preview Mech locally with:
 
 ```sh
