@@ -45,6 +45,12 @@ android {
 dependencies { implementation('com.facebook.react:react-android'); implementation('com.facebook.react:hermes-android'); implementation('androidx.core:core:1.19.1'); implementation('androidx.activity:activity:1.13.0'); implementation('androidx.appcompat:appcompat:1.8.0') }
 
 tasks.register('copyHudFonts', Sync) {
+ def startupSound = providers.gradleProperty('startupSound')
+ if (startupSound.isPresent()) {
+  def cue = file(startupSound.get())
+  if (!cue.isFile()) throw new GradleException('startupSound must name an existing Ogg audio file')
+  from(cue) { rename { 'startup.ogg' } }
+ }
  from('src/main/assets') { exclude 'fonts/Inter.ttf', 'fonts/JetBrainsMono.ttf', 'fonts/Rajdhani-SemiBold.ttf' }
  from('../../app/theme/fonts') { include '*.ttf'; into 'fonts' }
  from('../../app/theme/fonts') { include '*.txt'; into 'licenses/fonts' }
@@ -75,6 +81,7 @@ androidComponents {
 }
 
 android { testOptions { unitTests.includeAndroidResources = true } }
+android.sourceSets.test.java.srcDirs = ['../../test/android/framework']
 dependencies { testImplementation 'junit:junit:4.13.2'; testImplementation 'org.robolectric:robolectric:4.18.1' }
 
 // API availability is a release-blocking check, including standalone builds.

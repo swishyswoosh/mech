@@ -1,6 +1,7 @@
 package app.droid.mech;
 import com.facebook.react.ReactActivity;
 public class MainActivity extends ReactActivity {
+  private static final LaunchSound launchSound = new LaunchSound();
   private java.util.function.Consumer<androidx.activity.result.ActivityResult> documentResult;
   private final androidx.activity.result.ActivityResultLauncher<android.content.Intent> documentLauncher =
       registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(), result -> {
@@ -23,6 +24,14 @@ public class MainActivity extends ReactActivity {
       return insets;
     });
     androidx.core.view.ViewCompat.requestApplyInsets(content);
+  }
+  @Override protected void onResume() {
+    super.onResume();
+    launchSound.start(() -> AndroidLaunchSound.create(getApplicationContext()));
+  }
+  @Override protected void onPause() {
+    launchSound.stop();
+    super.onPause();
   }
   @Override public boolean dispatchKeyEvent(android.view.KeyEvent event){return R2ExternalInputModule.dispatchKey(event)||super.dispatchKeyEvent(event);}
   @Override public boolean dispatchGenericMotionEvent(android.view.MotionEvent event){return R2ExternalInputModule.dispatchMotion(event)||super.dispatchGenericMotionEvent(event);}

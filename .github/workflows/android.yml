@@ -64,7 +64,7 @@ jobs:
         working-directory: android
         run: |
           ./gradlew -p buildSrc test --no-daemon --console=plain
-          ./gradlew :app:assembleRelease --no-daemon --console=plain \
+          ./gradlew :app:testDebugUnitTest :app:assembleRelease --no-daemon --console=plain \
             -Pkotlin.compiler.execution.strategy=in-process
       - name: Verify APK identity
         shell: python
