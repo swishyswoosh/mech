@@ -1,3 +1,4 @@
+import {DroidResponseError} from '../../core/controller.ts';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {AutomationRunner} from '../../core/automation.ts';
@@ -6,7 +7,7 @@ import {PatrolRunner} from '../../app/session/PatrolRunner.ts';
 import {animationTimelines} from '../../core/animationTimelines.ts';
 import {blockedInPark} from '../../core/park.ts';
 
-for(const patrol of [false,true])test(`${patrol?'Patrol':'Protocol'} retains animation cues in Park and skips wheels`,async()=>{
+for(const unsupported of [false,true])for(const patrol of [false,true])test(`${unsupported?'Optional modes absent: ':''}${patrol?'Patrol':'Protocol'} retains animation cues in Park and skips wheels`,async()=>{
  let now=0;const sent:any[]=[],lights:any[]=[],states:RunSnapshot[]=[];
  let prepared=0,finished=0,reads=0;
  const duration=animationTimelines[30].durationMs+100;
@@ -15,7 +16,7 @@ for(const patrol of [false,true])test(`${patrol?'Patrol':'Protocol'} retains ani
  const create=(changed:(s:RunSnapshot)=>void)=>new AutomationRunner({
   parked:true,replaceSources:async()=>{},armMotion(){},stop:async()=>{},
   parkAnimation:{prepareLights:async()=>{prepared++;},readDome:async()=>{reads++;return 20;},startLights:async recipe=>{lights.push(recipe);},finishLights:async()=>{finished++;now+=1600;}},
-  execute:async command=>{sent.push(command);},
+  execute:async command=>{sent.push(command);if(unsupported&&command.did===23&&[10,45,47].includes(command.cid))throw new DroidResponseError({...command,flags:1,seq:1,error:2});},
  },changed,{now:()=>now,wait:async ms=>{now+=ms;}});
  const runner=patrol?new PatrolRunner(create,async()=>{},s=>states.push(s)):create(s=>states.push(s));
  await runner.play(recipe);

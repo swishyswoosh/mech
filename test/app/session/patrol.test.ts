@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {PatrolRunner} from '../../../app/session/PatrolRunner.ts';
 import {AutomationRunner} from '../../../core/automation.ts';
 import type {Recipe,RunSnapshot} from '../../../core/automation.ts';
+import {DroidResponseError} from '../../../core/controller.ts';
 import {assertCommandCurrent} from '../../../core/gates.ts';
 
 const patrol = ():Recipe => ({version:1,name:'Patrol',steps:[
@@ -19,6 +20,8 @@ function fixture(t:TestContext) {
   let expired=0,stops=0,arms=0,leases=0,renewals=0;
   let animationReply:Promise<void>|undefined;
   let failAnimation=false;
+  let rejection:((did:number,cid:number)=>number)|undefined;
+  const cleanup:number[]=[];
   const armDeadline=()=>{
     clearTimeout(watchdog);
     watchdog=setTimeout(()=>{expired++;stops++;void runner.cancel(false);},250);
@@ -36,7 +39,12 @@ function fixture(t:TestContext) {
         animations.push(command.data[1]);
         if(animationReply)await animationReply;
         if(failAnimation)throw new Error('Animation rejected');
-      } else await new Promise<void>(resolve=>setTimeout(resolve,40));
+      } else {
+        await new Promise<void>(resolve=>setTimeout(resolve,40));
+        cleanup.push(command.did*256+command.cid);
+        const error=rejection?.(command.did,command.cid);
+        if(error)throw new DroidResponseError({...command,flags:1,seq:1,error});
+      }
     },
   },changed),stop,state=>states.push(state));
   const flush=async()=>{for(let i=0;i<50;i++)await Promise.resolve();};
@@ -44,7 +52,8 @@ function fixture(t:TestContext) {
     await flush();
     for(let elapsed=0;elapsed<ms;elapsed+=10){t.mock.timers.tick(Math.min(10,ms-elapsed));await flush();}
   };
-  return {runner,states,animations,advance,flush,
+  return {runner,states,animations,advance,flush,cleanup,
+    rejectCleanup:(fn:(did:number,cid:number)=>number)=>{rejection=fn;},
     holdAnimation:(reply:Promise<void>)=>{animationReply=reply;},
     rejectAnimation:()=>{failAnimation=true;},
     counters:()=>({expired,stops,arms,leases,renewals}),
@@ -117,3 +126,26 @@ test('an animation rejection remains a failure and stops subsequent Patrol repet
   assert.equal(f.states.at(-1)?.status,'failed');
   assert.match(f.states.at(-1)?.error??'',/Animation rejected/);
 });
+
+
+test('Patrol tolerates absent optional modes and still confirms wheel cleanup between repetitions',async t=>{
+  const f=fixture(t);
+  f.rejectCleanup((did,cid)=>did===23&&[10,45,47].includes(cid)?2:0);
+  const running=f.runner.play(patrol());
+  await f.advance(2000);await running;
+  assert.equal(f.states.at(-1)?.status,'completed');
+  assert.deepEqual(f.animations,[30,30]);
+  assert.equal(f.cleanup.filter(id=>id===22*256+7).length,2);
+  assert.equal(f.counters().expired,0);
+});
+
+for(const [did,cid,error] of [[22,7,2],[23,41,2],[23,10,4]]){
+  test(`Patrol retains cleanup failure ${did}/${cid}/${error} and never repeats`,async t=>{
+    const f=fixture(t);f.rejectCleanup((d,c)=>d===did&&c===cid?error:0);
+    const running=f.runner.play(patrol());
+    await f.advance(2000);await running;
+    assert.equal(f.states.at(-1)?.status,'failed');
+    assert.deepEqual(f.animations,[30]);
+    assert.ok(f.counters().stops>0);
+  });
+}
