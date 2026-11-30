@@ -52,6 +52,15 @@ public class AndroidLaunchSoundTest {
     owner.start(() -> { throw new AssertionError("Focus return must not replay"); });
   }
 
+  @Test public void greetingUsesHalfVolumeWithoutChangingMediaVolume() throws Exception {
+    int deviceVolume = audio.getStreamVolume(AudioManager.STREAM_MUSIC);
+    start();
+    assertEquals(0.5f, shadowOf(media).getLeftVolume(), 0.001f);
+    assertEquals(0.5f, shadowOf(media).getRightVolume(), 0.001f);
+    assertEquals(deviceVolume, audio.getStreamVolume(AudioManager.STREAM_MUSIC));
+    owner.stop();
+  }
+
   @Test public void focusDenialAndCompletionReleaseThePlayer() throws Exception {
     shadowOf(audio).setNextFocusRequestResponse(AudioManager.AUDIOFOCUS_REQUEST_FAILED);
     start();

@@ -45,6 +45,7 @@ final class AndroidLaunchSound implements LaunchSound.Player {
 
   @Override public void play(Runnable completion) {
     this.completion = completion;
+    media.setVolume(0.5f, 0.5f);
     media.setOnCompletionListener(ignored -> finish());
     media.setOnErrorListener((ignored, what, extra) -> { finish(); return true; });
     media.setOnPreparedListener(ignored -> {
