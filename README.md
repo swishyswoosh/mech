@@ -10,7 +10,7 @@ combine actions into sequences.
   install on Android 8 or newer; see [installation instructions](android/README.md).
 - [Home Assistant](https://github.com/swishyswoosh/mech-hacs#installation): install from Marketplace.
 
-To build the Web or Android controller, get the source first:
+To run the web controller from source, clone Mech:
 
 ```sh
 git clone https://github.com/swishyswoosh/mech.git

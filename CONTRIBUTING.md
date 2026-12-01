@@ -27,6 +27,21 @@ JavaScript bundle.
 
 Android changes must remain compatible with Android 8 (API 26) and newer.
 
+## Web builds
+
+From the `web` directory:
+
+```sh
+npm ci
+npm run build
+npx vite preview
+```
+
+Open the local address printed by the preview server in Chrome. Both build and
+preview use the [local port settings](web/README.md#choose-ports). Rebuild after
+changing the bridge port. To host the controller elsewhere, serve the generated
+`web/dist/` directory over HTTPS or localhost.
+
 ## Android builds
 
 Install Node.js 24 or newer, JDK 21 or newer, a JDK 17 toolchain, and these

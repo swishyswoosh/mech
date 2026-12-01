@@ -22,14 +22,14 @@ For a new checkout, run:
 git clone https://github.com/swishyswoosh/mech.git
 cd mech\web
 npm.cmd ci
-npm.cmd run dev -- --port 5173 --strictPort
+npm.cmd run dev
 ```
 
 If you already have the source, open PowerShell in its `web` folder and run the
 last two commands. `npm.cmd` works in PowerShell without changing its script
 execution policy.
 
-Leave that terminal running and open [Mech](http://127.0.0.1:5173/) in Chrome
+Leave that terminal running and open the local address it prints in Chrome
 on the Windows computer. Turn Bluetooth on, wake the droid and disconnect it
 from any other controller. Choose **Find** on Mech's discovery screen, then
 select the droid in Chrome's Bluetooth chooser and allow access. For later
@@ -40,10 +40,10 @@ The Windows option uses the browser's Bluetooth connection. The
 `desktop-bridge` command and **DESKTOP BLUETOOTH** entry are only for the macOS
 bridge. Run these Windows commands directly in Windows, rather than WSL.
 
-If Mech is already running on port 5173, open the existing instance. If the
+If Mech is already running, open the existing instance. If the
 droid is missing from the chooser, check that the computer supports Bluetooth
 Low Energy and the droid is awake and disconnected from other controllers.
-Open the localhost address above rather than an HTML file: Web Bluetooth
+Open the local address printed in the terminal rather than an HTML file: Web Bluetooth
 requires a secure context such as localhost or HTTPS.
 
 Chrome documents [Web Bluetooth support on Windows](https://developer.chrome.com/docs/capabilities/bluetooth).
@@ -61,6 +61,11 @@ Bluetooth access for the terminal app running the bridge.
 
 ### Run
 
+To choose the controller or bridge ports, use the web controller's
+[port settings](../web/README.md#choose-ports). Both programs read the same
+`web/.env.local` file. The bridge accepts connections only from the configured
+local controller and preview addresses and listens only on this Mac.
+
 After installing the web controller's dependencies, run this from `mech/web`:
 
 ```sh
@@ -69,8 +74,7 @@ npm run desktop-bridge
 
 Leave the bridge running while you start the web controller in a second terminal,
 following its [installation instructions](../web/README.md#install-and-run).
-Open [Mech in Chrome](http://127.0.0.1:5173/), or use the
-[build preview](http://127.0.0.1:5174/) if you are serving a built copy.
+Open the local address printed by the web controller in Chrome.
 
 Disconnect the droid from other controllers, then select the entry marked
 **DESKTOP BLUETOOTH** under **Saved droids**. Before the bridge has found your

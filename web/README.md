@@ -12,11 +12,31 @@ commands from its `web` directory:
 
 ```sh
 npm ci
-npm run dev -- --port 5173 --strictPort
+npm run dev
 ```
 
-Open [Mech](http://127.0.0.1:5173/) in Chrome and keep the terminal running.
-If that port is already in use by Mech, open the existing instance.
+Open the local address printed in the terminal in Chrome and keep the terminal
+running. If Mech is already running, use that instance.
+
+### Choose ports
+
+To change ports, copy [`controller.env.example`](controller.env.example) to `.env.local` in the
+`web` directory and edit the values:
+
+```dotenv
+MECH_WEB_PORT=5173
+MECH_PREVIEW_PORT=5174
+MECH_BRIDGE_PORT=5180
+```
+
+Choose three different unused ports. The web controller and macOS bridge read
+this same file, so the controller address and bridge connection stay in sync.
+Without the file, the defaults above apply. Environment variables with these
+names override the file.
+
+Change ports while disconnected, then restart the web controller and bridge.
+Open the new address printed by the server. A built copy must be rebuilt after
+changing the bridge port.
 
 ## Connect and use
 
@@ -45,13 +65,7 @@ Download the [Mech Web 0.1.0 ZIP](https://github.com/swishyswoosh/mech/releases/
 and extract it to your web server's directory. Serve it over HTTPS or localhost;
 opening the HTML file directly is not supported.
 
-Build and preview Mech locally with:
+Open the hosted controller in Chrome on a computer near the droid. The computer
+running the browser provides the Bluetooth connection.
 
-```sh
-npm run build
-npx vite preview --host 127.0.0.1 --port 5174 --strictPort
-```
-
-For another host, serve the generated `dist/` directory over HTTPS and open it
-in Chrome on a computer near the droid. Web Bluetooth requires localhost or
-HTTPS, and the computer running the browser provides the Bluetooth connection.
+For source builds, see [Web builds](../CONTRIBUTING.md#web-builds).

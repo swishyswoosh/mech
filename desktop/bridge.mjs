@@ -5,9 +5,10 @@ import {randomUUID} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {stopPlan} from '../core/gates.ts';
 import {encodePacket} from '../core/protocol.ts';
+import {readControllerConfig} from '../web/localConfig.ts';
 
-export const allowedOrigins=new Set(['http://127.0.0.1:5173','http://127.0.0.1:5174','http://localhost:5173','http://localhost:5174']);
-export function createBridge(engine,{timeoutMs=8000}={}) {
+export function createBridge(engine,{timeoutMs=8000,allowedOrigins=readControllerConfig().allowedOrigins}={}) {
+ const origins=new Set(allowedOrigins);
  let session,events,provisionalTimer,adapterState,droid=null,sequence=0,closing=Promise.resolve();
  const pending=new Map();
  const request=(method,args={})=>new Promise((resolve,reject)=>{
@@ -30,7 +31,7 @@ export function createBridge(engine,{timeoutMs=8000}={}) {
  };
  const server=http.createServer(async(req,res)=>{
   const origin=req.headers.origin;
-  if(!allowedOrigins.has(origin)){res.writeHead(403);res.end('Controller origin required');return}
+  if(!origins.has(origin)){res.writeHead(403);res.end('Controller origin required');return}
   res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Vary','Origin');res.setHeader('Cache-Control','no-store');
   if(req.method==='OPTIONS'){res.setHeader('Access-Control-Allow-Methods','GET, POST, OPTIONS');res.setHeader('Access-Control-Allow-Headers','Content-Type');res.writeHead(204);res.end();return}
   const url=new URL(req.url,'http://127.0.0.1');
@@ -64,10 +65,11 @@ export function createBridge(engine,{timeoutMs=8000}={}) {
  return {server,close:async()=>{await release();off();for(const op of pending.values()){clearTimeout(op.timer);op.reject(new Error('Bridge closed'))}pending.clear();server.closeAllConnections();await new Promise(resolve=>server.close(resolve))}};
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)){
+ const config=readControllerConfig();
  const child=spawn('/usr/bin/swift',['-module-cache-path','/tmp/droid-swift-module-cache',fileURLToPath(new URL('./BluetoothEngine.swift',import.meta.url))],{stdio:['pipe','pipe','inherit']});
  const listeners=new Set();createInterface({input:child.stdout}).on('line',line=>{try{const message=JSON.parse(line);for(const listener of listeners)listener(message)}catch{console.error(line)}});
- const bridge=createBridge({send:message=>child.stdin.write(JSON.stringify(message)+'\n'),listen:listener=>{listeners.add(listener);return()=>listeners.delete(listener)}});
- bridge.server.listen(5180,'127.0.0.1',()=>console.log('Desktop Bluetooth ready at http://127.0.0.1:5180 (R2 discovery)'));
+ const bridge=createBridge({send:message=>child.stdin.write(JSON.stringify(message)+'\n'),listen:listener=>{listeners.add(listener);return()=>listeners.delete(listener)}},config);
+ bridge.server.listen(config.bridgePort,'127.0.0.1',()=>console.log(`Desktop Bluetooth ready at ${config.bridgeEndpoint} (R2 discovery)`));
  child.on('exit',code=>{console.error('Native Bluetooth engine exited:',code);void bridge.close().finally(()=>process.exit(1))});
  for(const signal of ['SIGINT','SIGTERM'])process.on(signal,()=>void bridge.close().finally(()=>{child.stdin.end();setTimeout(()=>child.kill(),1000).unref()}));
 }
