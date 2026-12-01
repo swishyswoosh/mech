@@ -63,5 +63,8 @@ export your history, choose **Prepare battery data export**, then **Save battery
 JSON**.
 
 [Contributor guidance](CONTRIBUTING.md) covers source layout, builds and tests.
-Mech is licensed under [MIT](LICENSE); bundled assets and dependencies are
-listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Copyright (c) 2026 swishyswoosh.
+
+Mech is licensed under [GNU GPLv3 or any later version](LICENSE) (`GPL-3.0-or-later`); bundled assets and
+dependencies are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

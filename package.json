@@ -16,5 +16,6 @@
     "typecheck:service": "web/node_modules/.bin/tsc -p service/tsconfig.json",
     "start:service": "node --experimental-strip-types service/main.ts",
     "build:remote": "npm --prefix web run build -- --base ./"
-  }
+  },
+  "license": "GPL-3.0-or-later"
 }
