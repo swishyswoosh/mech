@@ -10,8 +10,8 @@ android {
         applicationId 'app.droid.mech'
         minSdk rootProject.ext.minSdkVersion
         targetSdk rootProject.ext.targetSdkVersion
-        versionCode 18
-        versionName '0.1.0'
+        versionCode 19
+        versionName '0.1.1'
         manifestPlaceholders = [usesCleartextTraffic: 'false']
         externalNativeBuild {
             cmake {
@@ -54,7 +54,7 @@ tasks.register('copyHudFonts', Sync) {
  from('src/main/assets') { exclude 'fonts/Inter.ttf', 'fonts/JetBrainsMono.ttf', 'fonts/Rajdhani-SemiBold.ttf' }
  from('../../app/theme/fonts') { include '*.ttf'; into 'fonts' }
  from('../../app/theme/fonts') { include '*.txt'; into 'licenses/fonts' }
- from('../..') { include 'LICENSE', 'THIRD_PARTY_NOTICES.md'; into 'licenses' }
+ from('../..') { include 'LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md'; into 'licenses' }
  from('../../licenses') { include '**/*.txt'; into 'licenses' }
  into(layout.buildDirectory.dir('generated/hudAssets'))
 }
