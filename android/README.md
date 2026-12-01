@@ -37,9 +37,3 @@ preferences**. You can also enable **Depot** there to access diagnostics and
 battery profiling.
 
 For source builds, see [Android build instructions](../CONTRIBUTING.md#android-builds).
-
-To include a local launch greeting in a source build, add
-`-PstartupSound=/path/to/greeting.ogg` to the Gradle build command. Use a short
-Ogg Opus or Vorbis clip. It plays once per fresh app launch through the phone at
-50% of the current media volume, respects silent mode, and stops when the app is backgrounded.
-Builds without this option have no launch sound.
