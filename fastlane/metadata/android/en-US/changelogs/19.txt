@@ -1,0 +1,1 @@
+Includes the GPLv3 license and third-party notices.
