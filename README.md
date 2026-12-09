@@ -3,6 +3,22 @@
 Mech lets you drive Sphero R2-D2, play its built-in sounds, change its lights and
 combine actions into sequences.
 
+## Screenshots
+
+Select an image to view it at full size.
+
+### Discover · Light mode
+
+[![Discover screen with radar and saved droids in light mode](docs/screenshots/discover-light.png)](docs/screenshots/discover-light.png)
+
+| Home · Dark mode | Cockpit · Light mode |
+| --- | --- |
+| [![Home screen in dark mode](docs/screenshots/home-dark.png)](docs/screenshots/home-dark.png) | [![Cockpit with joystick, dome dial and soundboard in light mode](docs/screenshots/cockpit-light.png)](docs/screenshots/cockpit-light.png) |
+
+| Lights · Dark mode | Dome · Light mode |
+| --- | --- |
+| [![Lights panel with color wheel and RGB sliders in dark mode](docs/screenshots/lights-dark.png)](docs/screenshots/lights-dark.png) | [![Dome controller with position slider and dome schematic in light mode](docs/screenshots/dome-light.png)](docs/screenshots/dome-light.png) |
+
 ## Install
 
 - [Web controller](web/README.md): run locally in Chrome with Bluetooth.
