@@ -1,1 +1,0 @@
-Drive Sphero R2-D2, play its sounds and animations, adjust its lights, and create sequences of actions. Supports Android 8 and newer.

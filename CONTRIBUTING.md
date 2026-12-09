@@ -76,9 +76,6 @@ The output is `app/build/outputs/apk/release/app-release-unsigned.apk`; follow
 the [Android signing guide](https://developer.android.com/studio/publish/app-signing)
 to sign it before installation.
 
-The [F-Droid recipe](android/fdroid/metadata/app.droid.mech.yml) and
-[store listing](fastlane/metadata/android/en-US/) are included for F-Droid builds.
-
 ## Home Assistant shared source
 
 The [mech-hacs repository](https://github.com/swishyswoosh/mech-hacs) contains
