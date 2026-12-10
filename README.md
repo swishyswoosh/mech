@@ -5,37 +5,9 @@ combine actions into sequences.
 
 ## Screenshots
 
-Select an image to open the full-size capture.
+Scroll horizontally to browse. Select an image to open the full-size capture.
 
-### Discover · Light mode
-
-<a href="docs/screenshots/discover-light.png">
-  <img width="1040" src="docs/screenshots/discover-light.png" alt="Discover screen with radar and saved droids in light mode">
-</a>
-
-### Home · Dark mode
-
-<a href="docs/screenshots/home-dark.png">
-  <img width="1040" src="docs/screenshots/home-dark.png" alt="Home screen in dark mode">
-</a>
-
-### Cockpit · Light mode
-
-<a href="docs/screenshots/cockpit-light.png">
-  <img width="1040" src="docs/screenshots/cockpit-light.png" alt="Cockpit with joystick, dome dial and soundboard in light mode">
-</a>
-
-### Lights · Dark mode
-
-<a href="docs/screenshots/lights-dark.png">
-  <img width="1040" src="docs/screenshots/lights-dark.png" alt="Lights panel with color wheel and RGB sliders in dark mode">
-</a>
-
-### Dome · Light mode
-
-<a href="docs/screenshots/dome-light.png">
-  <img width="1040" src="docs/screenshots/dome-light.png" alt="Dome controller with position slider and dome schematic in light mode">
-</a>
+<pre><a href="docs/screenshots/discover-light.png"><img width="520" src="docs/screenshots/discover-light.png" alt="Discover screen with radar and saved droids in light mode"></a> <a href="docs/screenshots/home-dark.png"><img width="520" src="docs/screenshots/home-dark.png" alt="Home screen in dark mode"></a> <a href="docs/screenshots/cockpit-light.png"><img width="520" src="docs/screenshots/cockpit-light.png" alt="Cockpit with joystick, dome dial and soundboard in light mode"></a> <a href="docs/screenshots/lights-dark.png"><img width="520" src="docs/screenshots/lights-dark.png" alt="Lights panel with color wheel and RGB sliders in dark mode"></a> <a href="docs/screenshots/dome-light.png"><img width="520" src="docs/screenshots/dome-light.png" alt="Dome controller with position slider and dome schematic in light mode"></a></pre>
 
 ## Install
 
