@@ -4,7 +4,6 @@ react { root = file('..'); reactNativeDir = file('../node_modules/react-native')
 android {
     namespace 'app.droid.mech'
     compileSdk { version = release(37) { minorApiLevel = 2 } }
-    ndkVersion rootProject.ext.ndkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
     defaultConfig {
         applicationId 'app.droid.mech'
