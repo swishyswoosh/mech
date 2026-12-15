@@ -7,7 +7,8 @@
     "node": ">=24"
   },
   "scripts": {
-    "test": "node scripts/test-unit.mjs",
+    "test": "npm run check:lfs && node scripts/test-unit.mjs",
+    "check:lfs": "node scripts/check-lfs.mjs",
     "test:native": "python3 scripts/test-native.py",
     "typecheck": "npm --prefix android run typecheck",
     "build:web": "npm --prefix web run build",

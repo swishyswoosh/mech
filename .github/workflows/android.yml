@@ -31,6 +31,8 @@ jobs:
           cache-dependency-path: |
             android/package-lock.json
             web/package-lock.json
+      - name: Check binary assets
+        run: npm run check:lfs
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin

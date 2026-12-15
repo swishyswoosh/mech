@@ -10,7 +10,9 @@ Browser-specific adapters stay in `web/`; shared code uses the platform interfac
 `desktop/` contains the macOS bridge, `service/` the standalone controller, and
 `service/systemd/` its systemd unit. Unit tests belong in `test/`.
 
-Run `git lfs pull` after cloning to download the Android launcher artwork. For a new large binary asset, run `git lfs track --filename <path>` and stage both the asset and `.gitattributes`.
+Install Git LFS and run `git lfs pull` after cloning to download artwork and fonts. Binary assets of 500,000 bytes or more must use LFS. Run `git lfs track --filename <path>`, then stage both the asset and `.gitattributes`.
+
+`npm run check:lfs` checks staged assets using Git LFS and the `file` utility (available on macOS and Linux). It also runs with `npm test`, `npm run verify`, and CI. An LFS rule alone is insufficient: the staged asset must be an LFS pointer.
 
 ## Build and test
 
