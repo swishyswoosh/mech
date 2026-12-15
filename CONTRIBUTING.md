@@ -10,6 +10,8 @@ Browser-specific adapters stay in `web/`; shared code uses the platform interfac
 `desktop/` contains the macOS bridge, `service/` the standalone controller, and
 `service/systemd/` its systemd unit. Unit tests belong in `test/`.
 
+Run `git lfs pull` after cloning to download the Android launcher artwork. For a new large binary asset, run `git lfs track --filename <path>` and stage both the asset and `.gitattributes`.
+
 ## Build and test
 
 Use Node.js 24 or newer and install dependencies in `web/` and `android/`.
