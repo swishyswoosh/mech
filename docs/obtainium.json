@@ -1,0 +1,7 @@
+{
+  "id": "app.droid.mech",
+  "url": "https://github.com/swishyswoosh/mech",
+  "author": "swishyswoosh",
+  "name": "R2D2 Control",
+  "additionalSettings": "{\"filterReleaseTitlesByRegEx\":\"^R2D2 Control \",\"apkFilterRegEx\":\"^mech-android-.*\\\\.apk$\",\"installerMode\":\"system\"}"
+}

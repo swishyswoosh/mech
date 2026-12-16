@@ -8,3 +8,4 @@
 - Bolts Tasks: Facebook, BSD. See `licenses/android/bolts-LICENSE.txt`.
 - AndroidX, Kotlin, OkHttp, Okio, SoLoader, fbjni, Guava, JSR-305, javax.inject and JSpecify: Apache License 2.0.
 - The Gradle wrapper is distributed under Apache License 2.0.
+- Obtainium badge: Obtainium contributors, GNU GPLv3. Source: https://github.com/ImranR98/Obtainium/tree/v1.7.5/assets/graphics. License text: `LICENSE`.

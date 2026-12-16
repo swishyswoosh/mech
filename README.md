@@ -11,8 +11,10 @@ Scroll horizontally to browse. Select an image to open the full-size capture.
 
 ## Install
 
+<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22app.droid.mech%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fswishyswoosh%2Fmech%22%2C%22author%22%3A%22swishyswoosh%22%2C%22name%22%3A%22R2D2%20Control%22%2C%22additionalSettings%22%3A%22%7B%5C%22filterReleaseTitlesByRegEx%5C%22%3A%5C%22%5ER2D2%20Control%20%5C%22%2C%5C%22apkFilterRegEx%5C%22%3A%5C%22%5Emech-android-.%2A%5C%5C%5C%5C.apk%24%5C%22%2C%5C%22installerMode%5C%22%3A%5C%22system%5C%22%7D%22%7D"><img src="docs/badges/obtainium.png" alt="Add R2D2 Control to Obtainium" width="180"></a>
+
 - [Web controller](web/README.md): run locally in Chrome with Bluetooth.
-- [Android APK download](https://github.com/swishyswoosh/mech/releases/download/android-v0.1.0/mech-android-0.1.0.apk):
+- [Android APK download](https://github.com/swishyswoosh/mech/releases/download/android-v0.1.2/mech-android-0.1.2.apk):
   install on Android 8 or newer; see [installation instructions](android/README.md).
 - [Home Assistant](https://github.com/swishyswoosh/mech-hacs#installation): install from Marketplace.
 
