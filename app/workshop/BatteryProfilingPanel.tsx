@@ -1,30 +1,30 @@
-import React, {useState} from 'react';
-import {Platform, View} from 'react-native';
-import type {AppPort} from '../session/types.ts';
-import type {BatteryProfilingSummary} from '../session/BatteryProfiling.ts';
-import {HudText} from '../theme/Theme.tsx';
+import { useState } from 'react';
+import { Platform, View } from 'react-native';
+import type { AppPort } from '../session/types.ts';
+import type { BatteryProfilingSummary } from '../session/BatteryProfiling.ts';
+import { HudText } from '../theme/Theme.tsx';
 import {
   DepotButton as Button,
   DepotPanel as Panel,
   DepotDetails,
-  depotLayout
+  depotLayout,
 } from './CompactLayout.tsx';
-import {BatteryVoltageGraph} from './BatteryVoltageGraph.tsx';
+import { BatteryVoltageGraph } from './BatteryVoltageGraph.tsx';
 /** Depot owns setup; collection belongs to the session. */
 export function BatteryProfilingPanel({
   port,
   summary: s,
-  ready
+  ready,
 }: {
   port: AppPort;
   summary?: BatteryProfilingSummary;
   ready: boolean;
 }) {
-  const [message, setMessage] = useState(''),
-    [busy, setBusy] = useState(false),
-    [confirm, setConfirm] = useState<'full' | 'shutdown'>(),
-    [selected, setSelected] = useState<string>();
-  const [prepared, setPrepared] = useState<{name: string; text: string; bytes: number}>();
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [confirm, setConfirm] = useState<'full' | 'shutdown'>();
+  const [selected, setSelected] = useState<string>();
+  const [prepared, setPrepared] = useState<{ name: string; text: string; bytes: number }>();
   const action = async (work: () => Promise<unknown>, success: string) => {
     setBusy(true);
     setMessage('');
@@ -44,14 +44,14 @@ export function BatteryProfilingPanel({
         <HudText>Battery profiling is unavailable in this controller build.</HudText>
       </Panel>
     );
-  const disabled = busy || s.pending || !!s.storageError,
-    candidate = s.validation.profile,
-    run = s.runs.find((r) => r.id === selected) ?? s.current ?? s.runs.at(-1);
+  const disabled = busy || s.pending || !!s.storageError;
+  const candidate = s.validation.profile;
+  const run = s.runs.find((r) => r.id === selected) ?? s.current ?? s.runs.at(-1);
   const save = async () => {
     if (!prepared) return;
     if (port.exportLocalJson) await port.exportLocalJson(prepared.name, prepared.text);
     else if (Platform.OS === 'web') {
-      const url = URL.createObjectURL(new Blob([prepared.text], {type: 'application/json'}));
+      const url = URL.createObjectURL(new Blob([prepared.text], { type: 'application/json' }));
       const link = document.createElement('a');
       link.href = url;
       link.download = prepared.name;
@@ -65,20 +65,20 @@ export function BatteryProfilingPanel({
         {!ready && s.devices.length > 1 && (
           <View style={depotLayout.row}>
             {s.devices.map((d) => (
-              <View key={d.key} style={{gap: 4}}>
-              <HudText>{d.name}</HudText>
-              <Button
-                label="Review"
-                selected={d.key === s.deviceKey}
-                disabled={busy}
-                onPress={() => {
-                  try {
-                    port.selectBatteryProfilingDevice?.(d.key);
-                  } catch (error) {
-                    setMessage(String(error));
-                  }
-                }}
-              />
+              <View key={d.key} style={{ gap: 4 }}>
+                <HudText>{d.name}</HudText>
+                <Button
+                  label="Review"
+                  selected={d.key === s.deviceKey}
+                  disabled={busy}
+                  onPress={() => {
+                    try {
+                      port.selectBatteryProfilingDevice?.(d.key);
+                    } catch (error) {
+                      setMessage(String(error));
+                    }
+                  }}
+                />
               </View>
             ))}
           </View>
@@ -104,7 +104,7 @@ export function BatteryProfilingPanel({
             onPress={() =>
               void action(
                 () => port.armBatteryProfiling!(),
-                'Waiting for a reported Full state. If charging happens while disconnected, confirm the full recharge here before normal play.'
+                'Waiting for a reported Full state. If charging happens while disconnected, confirm the full recharge here before normal play.',
               )
             }
           />
@@ -119,7 +119,7 @@ export function BatteryProfilingPanel({
             onPress={() =>
               void action(
                 () => port.replaceSources!(),
-                'Sources stopped and release confirmed. Collection resumes at the next quiet poll.'
+                'Sources stopped and release confirmed. Collection resumes at the next quiet poll.',
               )
             }
           />
@@ -129,7 +129,7 @@ export function BatteryProfilingPanel({
             onPress={() =>
               void action(
                 () => port.stopBatteryProfiling!(),
-                'Collection stopped. The incomplete cycle is retained.'
+                'Collection stopped. The incomplete cycle is retained.',
               )
             }
           />
@@ -140,7 +140,7 @@ export function BatteryProfilingPanel({
           />
         </View>
         {confirm === 'full' && (
-          <View style={{gap: 6}}>
+          <View style={{ gap: 6 }}>
             <HudText>
               Confirm that the battery has just finished a full recharge. Starting partway through a
               discharge produces a misleading profile.
@@ -152,7 +152,7 @@ export function BatteryProfilingPanel({
                 onPress={() =>
                   void action(
                     () => port.startBatteryProfileFull!(),
-                    'Full-charge start saved; collecting quietly.'
+                    'Full-charge start saved; collecting quietly.',
                   )
                 }
               />
@@ -161,7 +161,7 @@ export function BatteryProfilingPanel({
           </View>
         )}
         {confirm === 'shutdown' && (
-          <View style={{gap: 6}}>
+          <View style={{ gap: 6 }}>
             <HudText>
               Confirm a normal shutdown caused by low battery just now. A manual disconnect, sleep,
               or lost radio connection is not an empty battery. Do not force a deeper discharge.
@@ -173,7 +173,7 @@ export function BatteryProfilingPanel({
                 onPress={() =>
                   void action(
                     () => port.finishBatteryProfileShutdown!(),
-                    'Low-battery endpoint saved.'
+                    'Low-battery endpoint saved.',
                   )
                 }
               />
@@ -248,7 +248,7 @@ export function BatteryProfilingPanel({
               candidate &&
               void action(
                 () => port.useBatteryProfile!(candidate.id),
-                'Profile saved and selected for approximate battery percentages.'
+                'Profile saved and selected for approximate battery percentages.',
               )
             }
           />
@@ -258,7 +258,7 @@ export function BatteryProfilingPanel({
             onPress={() =>
               void action(
                 () => port.useReportedBatteryState!(),
-                'Battery display now uses the reported state.'
+                'Battery display now uses the reported state.',
               )
             }
           />
@@ -278,7 +278,7 @@ export function BatteryProfilingPanel({
             onPress={() =>
               void action(
                 async () => setPrepared(await port.exportBatteryProfiling!()),
-                'Export snapshot prepared. Save JSON to write the file.'
+                'Export snapshot prepared. Save JSON to write the file.',
               )
             }
           />
@@ -289,7 +289,7 @@ export function BatteryProfilingPanel({
               onPress={() =>
                 void action(
                   save,
-                  port.exportLocalJson ? 'Battery JSON saved.' : 'Battery JSON download requested.'
+                  port.exportLocalJson ? 'Battery JSON saved.' : 'Battery JSON download requested.',
                 )
               }
             />

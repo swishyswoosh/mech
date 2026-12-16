@@ -1,14 +1,11 @@
-import { useColors, useThemedStyles } from "../theme/useColors.ts";
-import type { Palette } from "../theme/appearance.ts";
-import React, { useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, Platform, AppState } from "react-native";
-import { View, Text } from "../workshop/primitives.tsx";
-import { ExternalDriveSession } from "../../core/externalInput.ts";
-import type {
-  ExternalInputMode,
-  ExternalInputSample,
-} from "../../core/externalInput.ts";
-import { startExternalInput } from "../platform/externalInputPlatform";
+import { useColors, useThemedStyles } from '../theme/useColors.ts';
+import type { Palette } from '../theme/appearance.ts';
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, StyleSheet, Platform, AppState } from 'react-native';
+import { View, Text } from '../workshop/primitives.tsx';
+import { ExternalDriveSession } from '../../core/externalInput.ts';
+import type { ExternalInputMode, ExternalInputSample } from '../../core/externalInput.ts';
+import { startExternalInput } from '../platform/externalInputPlatform';
 type Props = {
   enabled: boolean;
   connectionEpoch: number;
@@ -23,26 +20,24 @@ type Props = {
 };
 export function ExternalSteering(props: Props) {
   const colors = useColors();
-  const s = useThemedStyles(make_s);
+  const s = useThemedStyles(makeStyles);
 
-  const [session] = useState(() => new ExternalDriveSession()),
-    [active, setActive] = useState(false),
-    [busy, setBusy] = useState(false),
-    [status, setStatus] = useState(
-      "Inactive; external input never restores after reconnect.",
-    );
+  const [session] = useState(() => new ExternalDriveSession());
+  const [active, setActive] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState('Inactive; external input never restores after reconnect.');
   const latest = useRef(props);
   latest.current = props;
-  const generation = useRef(0),
-    stopSampling = useRef<(() => void) | undefined>(undefined),
-    driving = useRef(false),
-    mounted = useRef(true);
+  const generation = useRef(0);
+  const stopSampling = useRef<(() => void) | undefined>(undefined);
+  const driving = useRef(false);
+  const mounted = useRef(true);
   const cleanupSampling = () => {
     const stop = stopSampling.current;
     stopSampling.current = undefined;
     try {
       stop?.();
-      return "";
+      return '';
     } catch (error) {
       return ` Input cleanup error: ${String(error)}`;
     }
@@ -62,10 +57,7 @@ export function ExternalSteering(props: Props) {
   };
   const output = () => {
     const current = latest.current;
-    session.observeSession(
-      current.connectionEpoch,
-      current.enabled && current.allowed(),
-    );
+    session.observeSession(current.connectionEpoch, current.enabled && current.allowed());
     const demand = session.demand(Date.now(), current.speed);
     if (!demand.active) {
       cleanupSampling();
@@ -78,9 +70,7 @@ export function ExternalSteering(props: Props) {
     if (demand.driving) {
       if (!driving.current) {
         if (!current.onBegin()) {
-          revoke(
-            "Controls unavailable; activate again after validating this connection.",
-          );
+          revoke('Controls unavailable; activate again after validating this connection.');
           return;
         }
         driving.current = true;
@@ -92,14 +82,14 @@ export function ExternalSteering(props: Props) {
     }
     setActive(true);
     setStatus(
-      `${demand.reason} · ${demand.driving ? "deadman held" : "not driving"} · wheel demand ${demand.wheels.map((value) => value.toFixed(2)).join(", ")}`,
+      `${demand.reason} · ${demand.driving ? 'deadman held' : 'not driving'} · wheel demand ${demand.wheels.map((value) => value.toFixed(2)).join(', ')}`,
     );
   };
   const activate = (mode: ExternalInputMode) => {
     if (busy) return;
-    revoke("Preparing external input…");
+    revoke('Preparing external input…');
     if (!latest.current.enabled || !latest.current.allowed()) {
-      setStatus("Connect and validate wheel mapping before activation.");
+      setStatus('Connect and validate wheel mapping before activation.');
       return;
     }
     latest.current.onSelect();
@@ -124,11 +114,7 @@ export function ExternalSteering(props: Props) {
             if (intent === generation.current) revoke(reason);
           },
         );
-        if (
-          intent !== generation.current ||
-          !latest.current.enabled ||
-          !latest.current.allowed()
-        ) {
+        if (intent !== generation.current || !latest.current.enabled || !latest.current.allowed()) {
           stop();
           return;
         }
@@ -138,9 +124,9 @@ export function ExternalSteering(props: Props) {
         for (const sample of pending) session.accept(sample);
         setActive(true);
         setStatus(
-          mode === "tilt"
-            ? "Waiting for neutral phone orientation…"
-            : "Release left shoulder, then hold it while steering.",
+          mode === 'tilt'
+            ? 'Waiting for neutral phone orientation…'
+            : 'Release left shoulder, then hold it while steering.',
         );
         output();
       } catch (error) {
@@ -152,45 +138,34 @@ export function ExternalSteering(props: Props) {
     })();
   };
   useEffect(
-    () =>
-      props.registerCancel(() =>
-        revoke("Input revoked by STOP or source replacement", false),
-      ),
+    () => props.registerCancel(() => revoke('Input revoked by STOP or source replacement', false)),
     [props.registerCancel],
   );
   useEffect(
-    () =>
-      props.registerManualRevoke(() =>
-        revoke("Another manual input was selected"),
-      ),
+    () => props.registerManualRevoke(() => revoke('Another manual input was selected')),
     [props.registerManualRevoke],
   );
   useEffect(() => {
-    if (!props.enabled)
-      revoke(
-        "Input revoked; a new ready, validated session is required.",
-        false,
-      );
+    if (!props.enabled) revoke('Input revoked; a new ready, validated session is required.', false);
   }, [props.enabled, props.connectionEpoch]);
   useEffect(() => {
     mounted.current = true;
     const timer = setInterval(() => {
       if (session.mode) output();
     }, 50);
-    const app = AppState.addEventListener("change", (state) => {
-      if (state !== "active")
-        revoke("Input revoked because the app lost foreground.");
+    const app = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') revoke('Input revoked because the app lost foreground.');
     });
     return () => {
       mounted.current = false;
       clearInterval(timer);
       app.remove();
-      revoke("External input panel closed.");
+      revoke('External input panel closed.');
     };
   }, [session]);
   useEffect(() => {
-    if (Platform.OS !== "web") return;
-    const blur = () => revoke("External input revoked on window focus loss.");
+    if (Platform.OS !== 'web') return;
+    const blur = () => revoke('External input revoked on window focus loss.');
     const visibility = () => {
       if (document.hidden) blur();
     };
@@ -198,24 +173,22 @@ export function ExternalSteering(props: Props) {
       const target = event.target;
       if (
         target instanceof Element &&
-        (target.closest("#external-drive-controls") ||
+        (target.closest('#external-drive-controls') ||
           target.closest('[data-drive-speed-control="true"]'))
       )
         return;
       if (session.mode)
-        revoke(
-          "External input revoked because focus or pointer moved to another control.",
-        );
+        revoke('External input revoked because focus or pointer moved to another control.');
     };
-    window.addEventListener("blur", blur);
-    document.addEventListener("visibilitychange", visibility);
-    document.addEventListener("focusin", outside, true);
-    document.addEventListener("pointerdown", outside, true);
+    window.addEventListener('blur', blur);
+    document.addEventListener('visibilitychange', visibility);
+    document.addEventListener('focusin', outside, true);
+    document.addEventListener('pointerdown', outside, true);
     return () => {
-      window.removeEventListener("blur", blur);
-      document.removeEventListener("visibilitychange", visibility);
-      document.removeEventListener("focusin", outside, true);
-      document.removeEventListener("pointerdown", outside, true);
+      window.removeEventListener('blur', blur);
+      document.removeEventListener('visibilitychange', visibility);
+      document.removeEventListener('focusin', outside, true);
+      document.removeEventListener('pointerdown', outside, true);
     };
   }, [session]);
   const button = (title: string, run: () => void) => (
@@ -235,22 +208,19 @@ export function ExternalSteering(props: Props) {
   };
   return (
     <View nativeID="external-drive-controls" style={s.card}>
-      <Text style={s.title}>
-        External steering · explicit session activation
-      </Text>
+      <Text style={s.title}>External steering · explicit session activation</Text>
       <Text>
-        Gamepad: standard left stick, left shoulder button as held deadman.
-        Release the shoulder once after activation, then hold it to drive.
-        Unmapped controllers are rejected in Chrome.
+        Gamepad: standard left stick, left shoulder button as held deadman. Release the shoulder
+        once after activation, then hold it to drive. Unmapped controllers are rejected in Chrome.
       </Text>
-      {button("Activate gamepad", () => activate("gamepad"))}
+      {button('Activate gamepad', () => activate('gamepad'))}
       <Text>
-        Phone tilt: activation captures neutral orientation; ±30° deflection
-        maps to the same normalized arcade mixer and speed cap. Hold the deadman
-        below while tilting. Phone motion is not droid telemetry.
+        Phone tilt: activation captures neutral orientation; ±30° deflection maps to the same
+        normalized arcade mixer and speed cap. Hold the deadman below while tilting. Phone motion is
+        not droid telemetry.
       </Text>
-      {button("Activate tilt", () => activate("tilt"))}
-      {session.mode === "tilt" && (
+      {button('Activate tilt', () => activate('tilt'))}
+      {session.mode === 'tilt' && (
         <Pressable
           accessibilityRole="button"
           disabled={!active}
@@ -259,50 +229,47 @@ export function ExternalSteering(props: Props) {
           onBlur={() => hold(false)}
           style={s.deadman}
         >
-          <Text style={{ color: colors.text }}>
-            Hold drive
-          </Text>
+          <Text style={{ color: colors.text }}>Hold drive</Text>
         </Pressable>
       )}
       <Pressable
         accessibilityRole="button"
-        onPress={() => revoke("External input deactivated.")}
+        onPress={() => revoke('External input deactivated.')}
         style={s.button}
       >
         <Text style={{ color: colors.text }}>Deactivate</Text>
       </Pressable>
       <Text accessibilityLiveRegion="polite">
-        {busy ? "Checking input capability / permission…" : status}
+        {busy ? 'Checking input capability / permission…' : status}
       </Text>
       <Text>
-        Deadman release, stale input, disconnection, another manual control,
-        panel/menu changes, STOP, backgrounding and focus loss revoke drive
-        demand. Reactivation is always explicit. Both clients require fresh
-        hardware gamepad reports. Chrome rejects missing or frozen hardware
-        timestamps. Controllers that update only when controls change may stop
-        during a stationary hold and require explicit reactivation; cached state
-        is never repeated as fresh input.
+        Deadman release, stale input, disconnection, another manual control, panel/menu changes,
+        STOP, backgrounding and focus loss revoke drive demand. Reactivation is always explicit.
+        Both clients require fresh hardware gamepad reports. Chrome rejects missing or frozen
+        hardware timestamps. Controllers that update only when controls change may stop during a
+        stationary hold and require explicit reactivation; cached state is never repeated as fresh
+        input.
       </Text>
     </View>
   );
 }
-const make_s = (colors: Palette) => {
+const makeStyles = (colors: Palette) => {
   return StyleSheet.create({
-  card: { gap: 10, marginVertical: 12 },
-  title: { fontSize: 18, fontWeight: "600" },
-  button: {
-    minHeight: 48,
-    padding: 12,
-    backgroundColor: colors.panelRaised,
-    borderRadius: 6,
-    justifyContent: "center",
-  },
-  deadman: {
-    minHeight: 64,
-    padding: 12,
-    backgroundColor: colors.panelRaised,
-    borderRadius: 6,
-    justifyContent: "center",
-  },
-});
+    card: { gap: 10, marginVertical: 12 },
+    title: { fontSize: 18, fontWeight: '600' },
+    button: {
+      minHeight: 48,
+      padding: 12,
+      backgroundColor: colors.panelRaised,
+      borderRadius: 6,
+      justifyContent: 'center',
+    },
+    deadman: {
+      minHeight: 64,
+      padding: 12,
+      backgroundColor: colors.panelRaised,
+      borderRadius: 6,
+      justifyContent: 'center',
+    },
+  });
 };

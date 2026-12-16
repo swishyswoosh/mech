@@ -13,10 +13,25 @@
     "typecheck": "npm --prefix android run typecheck",
     "build:web": "npm --prefix web run build",
     "build:android": "npm --prefix android run bundle",
-    "verify": "npm test && npm run test:native && npm run typecheck && npm run build:web && npm run build:android",
+    "verify": "npm run format:check && npm run format:python:check && npm run format:kotlin:check && npm run format:groovy:check && npm test && npm run test:native && npm run typecheck && npm run typecheck:service && npm run typecheck:tests && npm run build:web && npm run build:android",
     "typecheck:service": "web/node_modules/.bin/tsc -p service/tsconfig.json",
     "start:service": "node --experimental-strip-types service/main.ts",
-    "build:remote": "npm --prefix web run build -- --base ./"
+    "build:remote": "npm --prefix web run build -- --base ./",
+    "format": "prettier --write \"{app,core,web,android,desktop,service,scripts,test}/**/*.{ts,tsx,js,mjs,cjs,css,java,html,xml,json,yml,yaml}\" \"*.json\" \".github/**/*.yml\"",
+    "format:check": "prettier --check \"{app,core,web,android,desktop,service,scripts,test}/**/*.{ts,tsx,js,mjs,cjs,css,java,html,xml,json,yml,yaml}\" \"*.json\" \".github/**/*.yml\"",
+    "format:python": "uv run --no-project --with ruff==0.17.7 ruff format scripts/test-native.py service",
+    "format:python:check": "uv run --no-project --with ruff==0.17.7 ruff format --check scripts/test-native.py service",
+    "typecheck:tests": "web/node_modules/.bin/tsc -p test/tsconfig.json",
+    "format:kotlin": "cd android && ./gradlew -p buildSrc formatKotlin --console=plain",
+    "format:kotlin:check": "cd android && ./gradlew -p buildSrc checkKotlinFormat --console=plain",
+    "format:swift:check": "xcrun swift-format lint --strict --configuration .swift-format desktop/BluetoothEngine.swift",
+    "format:groovy": "./android/gradlew -p . spotlessApply --console=plain",
+    "format:groovy:check": "./android/gradlew -p . spotlessCheck --console=plain"
   },
-  "license": "GPL-3.0-or-later"
+  "license": "GPL-3.0-or-later",
+  "devDependencies": {
+    "@prettier/plugin-xml": "3.4.2",
+    "prettier": "3.10.3",
+    "prettier-plugin-java": "2.12.0"
+  }
 }

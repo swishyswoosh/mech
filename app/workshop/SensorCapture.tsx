@@ -1,41 +1,32 @@
-import React, {
-  createContext,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
-import { TelemetryRecording } from "../../core/telemetryEvents.ts";
-import { PoseTrace } from "./poseTrace.ts";
-import type { AppPort } from "../session/types.ts";
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { TelemetryRecording } from '../../core/telemetryEvents.ts';
+import { PoseTrace } from './poseTrace.ts';
+import type { AppPort } from '../session/types.ts';
 function useCapture(
   port: AppPort,
   stopToken: number,
   onRecordingChange?: (recording: boolean) => void,
 ) {
-  const [recording] = useState(() => new TelemetryRecording()),
-    [trace] = useState(() => new PoseTrace());
+  const [recording] = useState(() => new TelemetryRecording());
+  const [trace] = useState(() => new PoseTrace());
   const [recordingFields, setRecordingFields] = useState([
-    "accelerometer.x",
-    "accelerometer.y",
-    "accelerometer.z",
+    'accelerometer.x',
+    'accelerometer.y',
+    'accelerometer.z',
   ]);
-  const [recordingInterval, setRecordingInterval] = useState(50),
-    [revision, refresh] = useState(0),
-    [recordingSubscriptionMessage, setRecordingSubscriptionMessage] =
-      useState("");
+  const [recordingInterval, setRecordingInterval] = useState(50);
+  const [revision, refresh] = useState(0);
+  const [recordingSubscriptionMessage, setRecordingSubscriptionMessage] = useState('');
   const dirty = useRef(false);
   useEffect(
     () =>
       port.subscribeEvents?.((event) => {
         recording.accept(
-          event.type === "sample" && recording.recording
+          event.type === 'sample' && recording.recording
             ? {
                 ...event,
                 values: Object.fromEntries(
-                  Object.entries(event.values).filter(([name]) =>
-                    recordingFields.includes(name),
-                  ),
+                  Object.entries(event.values).filter(([name]) => recordingFields.includes(name)),
                 ),
               }
             : event,
@@ -43,10 +34,10 @@ function useCapture(
         trace.accept(event);
         dirty.current = true;
       }),
-    [port, recording, trace, recordingFields.join("|")],
+    [port, recording, trace, recordingFields.join('|')],
   );
   useEffect(() => {
-    if(port.demoActive !== undefined)return;
+    if (port.demoActive !== undefined) return;
     const timer = setInterval(() => {
       if (dirty.current) {
         dirty.current = false;
@@ -67,20 +58,20 @@ function useCapture(
   useEffect(() => {
     void port
       .setSensorConsumer?.(
-        "recording",
+        'recording',
         recording.recording && recordingFields.length
           ? { fields: recordingFields, intervalMs: recordingInterval }
           : null,
       )
       .then(
-        () => setRecordingSubscriptionMessage(""),
+        () => setRecordingSubscriptionMessage(''),
         (error) => setRecordingSubscriptionMessage(String(error)),
       );
-  }, [port, recording.recording, recordingFields.join("|"), recordingInterval]);
+  }, [port, recording.recording, recordingFields.join('|'), recordingInterval]);
   useEffect(
     () => () => {
       recording.stop();
-      void port.setSensorConsumer?.("recording", null);
+      void port.setSensorConsumer?.('recording', null);
     },
     [port, recording],
   );
@@ -96,9 +87,7 @@ function useCapture(
     recordingSubscriptionMessage,
   };
 }
-const CaptureContext = createContext<ReturnType<typeof useCapture> | undefined>(
-  undefined,
-);
+const CaptureContext = createContext<ReturnType<typeof useCapture> | undefined>(undefined);
 /** Recording and pose capture persist across navigation screen changes. */
 export function SensorCaptureProvider({
   port,
@@ -112,15 +101,10 @@ export function SensorCaptureProvider({
   children: React.ReactNode;
 }) {
   const capture = useCapture(port, stopToken, onRecordingChange);
-  return (
-    <CaptureContext.Provider value={capture}>
-      {children}
-    </CaptureContext.Provider>
-  );
+  return <CaptureContext.Provider value={capture}>{children}</CaptureContext.Provider>;
 }
 export function useSensorCapture() {
   const value = useContext(CaptureContext);
-  if (!value)
-    throw new Error("Mount SensorCaptureProvider above the navigator.");
+  if (!value) throw new Error('Mount SensorCaptureProvider above the navigator.');
   return value;
 }

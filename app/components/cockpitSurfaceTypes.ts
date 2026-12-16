@@ -1,0 +1,26 @@
+import type React from 'react';
+import type { HudPreferences } from '../library/preferences.ts';
+import type { DomeDial } from './DomeDial.tsx';
+import type { Joystick } from './Joystick.tsx';
+export type CockpitSurfaceProps = {
+  parked?: boolean;
+  prefs: HudPreferences;
+  portrait: boolean;
+  ready: boolean;
+  soundReady?: boolean;
+  pulseBusy: boolean;
+  stopping: boolean;
+  wizard: boolean;
+  stance: 'two' | 'three' | 'waddle';
+  heading?: number;
+  joystick: React.ComponentProps<typeof Joystick>;
+  dome: React.ComponentProps<typeof DomeDial>;
+  onGear: (i: number) => void | Promise<void>;
+  onStance: (s: 'two' | 'three' | 'waddle') => void;
+  onSlot: (i: number) => void;
+  onLibrary: (i: number) => void;
+  onWheelCheck: () => void;
+  onStop: () => void;
+  onNudge: (d: 'Forward' | 'Reverse' | 'Turn Left' | 'Turn Right') => void;
+  children?: React.ReactNode;
+};

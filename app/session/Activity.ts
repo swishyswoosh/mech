@@ -1,12 +1,12 @@
-import type { Command } from "../../core/index.ts";
-import { ResourceConflictError } from "../../core/index.ts";
-import type { ActivitySnapshot, LocalSource } from "./types.ts";
+import type { Command } from '../../core/index.ts';
+import { ResourceConflictError } from '../../core/index.ts';
+import type { ActivitySnapshot, LocalSource } from './types.ts';
 /** Local ownership is synchronous so focus/STOP cancels routines before React renders. */
 export class SessionActivity {
   snapshot: ActivitySnapshot = {
     source: null,
-    label: "",
-    sources: { automation: "", experience: "" },
+    label: '',
+    sources: { automation: '', experience: '' },
   };
   private callbacks = new Set<() => void>();
   private cancelling = false;
@@ -27,15 +27,11 @@ export class SessionActivity {
   }
   report(source: LocalSource, label: string) {
     const sources = { ...this.snapshot.sources, [source]: label };
-    const active = sources.experience
-      ? "experience"
-      : sources.automation
-        ? "automation"
-        : null;
+    const active = sources.experience ? 'experience' : sources.automation ? 'automation' : null;
     this.snapshot = {
       ...this.snapshot,
       source: active,
-      label: active ? sources[active] : "",
+      label: active ? sources[active] : '',
       sources,
     };
     this.changed();
@@ -43,14 +39,14 @@ export class SessionActivity {
   manual(label: string) {
     this.snapshot = {
       ...this.snapshot,
-      source: label ? "manual" : null,
+      source: label ? 'manual' : null,
       label,
     };
     this.changed();
   }
   cancelStart() {
     this.intent++;
-    this.pending?.reject(new Error("Source replacement canceled."));
+    this.pending?.reject(new Error('Source replacement canceled.'));
     this.pending = undefined;
     this.snapshot = { ...this.snapshot, pendingStart: undefined };
     this.changed();
@@ -66,9 +62,7 @@ export class SessionActivity {
     this.cancel();
     this.report(
       source,
-      source === "automation"
-        ? "Starting local protocol / patrol"
-        : "Starting local experience",
+      source === 'automation' ? 'Starting local protocol / patrol' : 'Starting local experience',
     );
   }
   cancel() {
@@ -85,8 +79,8 @@ export class SessionActivity {
       }
       this.snapshot = {
         source: null,
-        label: "",
-        sources: { automation: "", experience: "" },
+        label: '',
+        sources: { automation: '', experience: '' },
       };
       this.changed();
     } finally {
@@ -101,7 +95,6 @@ export class SessionActivity {
       (command.did === 0x1a && command.cid === 9) ||
       command.did === 0x11 ||
       (command.did === 0x18 && [1, 13].includes(command.cid));
-    if (owners.length && !observing)
-      throw new ResourceConflictError(owners, "manual control");
+    if (owners.length && !observing) throw new ResourceConflictError(owners, 'manual control');
   }
 }

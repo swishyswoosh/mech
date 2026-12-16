@@ -1,4 +1,3 @@
-/** Compact captions retain the full action descriptions in their surrounding panels. */
 const captions: Record<string, string> = {
   'Stop activities and open service session': 'Confirm service',
   'Keep current activity': 'Cancel',
@@ -67,6 +66,7 @@ export function depotActionLabel(label: string): string {
   if (label.startsWith('Save recording part ')) return 'Save part';
   if (/^\d+ Hz selected$/.test(label)) return label.replace(' selected', '');
   if (/^Cycle \d+ \(shown\)$/.test(label)) return label.replace(' (shown)', '');
-  if (/^(Enable|Disable) /.test(label) && label.trim().split(/\s+/).length > 2) return label.startsWith('Enable') ? 'Enable' : 'Disable';
+  if (/^(Enable|Disable) /.test(label) && label.trim().split(/\s+/).length > 2)
+    return label.startsWith('Enable') ? 'Enable' : 'Disable';
   return label;
 }

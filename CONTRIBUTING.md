@@ -16,10 +16,11 @@ Install Git LFS and run `git lfs pull` after cloning to download artwork and fon
 
 ## Build and test
 
-Use Node.js 24 or newer and install dependencies in `web/` and `android/`.
+Use Node.js 24 or newer and install dependencies in the root, `web/` and `android/`.
 Java tests require JDK 17. From the Mech root:
 
 ```sh
+npm ci
 npm --prefix web ci
 npm --prefix android ci
 npm run verify
@@ -28,6 +29,16 @@ npm run typecheck:service
 
 `verify` runs the unit suites, Android type checking, a web build and an Android
 JavaScript bundle.
+
+Run `npm run format` for TypeScript, JavaScript, CSS, Java, HTML, XML, JSON,
+and workflow YAML. `npm run format:check` checks the same files.
+Use `npm run format:python` for Python (requires uv) and `npm run format:kotlin`
+for Kotlin; append `:check` to check without writing. On macOS, use
+`xcrun swift-format format --configuration .swift-format --in-place desktop/BluetoothEngine.swift`
+and `npm run format:swift:check` for Swift. CI checks each language.
+
+`npm run typecheck:tests` checks the TypeScript fixtures as well as production
+contracts. Production typechecks also reject unused declarations.
 
 Android changes must remain compatible with Android 8 (API 26) and newer.
 

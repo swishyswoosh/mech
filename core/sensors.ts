@@ -25,7 +25,7 @@ const standard: Record<number, string> = {
   3: 'velocity.y',
   2: 'speed',
   1: 'coreTime',
-  0: 'processorTemperature'
+  0: 'processorTemperature',
 };
 const extended: Record<number, string> = {
   31: 'internal.scalar31',
@@ -40,37 +40,45 @@ const extended: Record<number, string> = {
   22: 'accelerationMagnitude',
   21: 'scaledSpeed',
   20: 'gyroActivity',
-  19: 'accelerationActivity'
+  19: 'accelerationActivity',
 };
-export const streamFields: StreamField[] = [...Object.entries(standard).map(([bit, name]) => ({
-  set: 'standard' as const,
-  bit: +bit,
-  name
-})), ...Object.entries(extended).map(([bit, name]) => ({
-  set: 'extended' as const,
-  bit: +bit,
-  name
-}))];
+export const streamFields: StreamField[] = [
+  ...Object.entries(standard).map(([bit, name]) => ({
+    set: 'standard' as const,
+    bit: +bit,
+    name,
+  })),
+  ...Object.entries(extended).map(([bit, name]) => ({
+    set: 'extended' as const,
+    bit: +bit,
+    name,
+  })),
+];
 export function selectedFields(standardMask: number, extendedMask: number): StreamField[] {
-  return (['standard', 'extended'] as const).flatMap(set => {
+  return (['standard', 'extended'] as const).flatMap((set) => {
     const mask = set === 'standard' ? standardMask : extendedMask;
     const selected: StreamField[] = [];
     for (let bit = 31; bit >= 0; bit--)
-      if (mask >>> bit & 1) {
+      if ((mask >>> bit) & 1) {
         const name = (set === 'standard' ? standard : extended)[bit];
         if (!name) throw new Error(`Unregistered ${set} stream bit ${bit}`);
         selected.push({
           set,
           bit,
-          name
+          name,
         });
       }
     return selected;
   });
 }
-export function decodeSensors(data: Uint8Array, standardMask: number, extendedMask = 0): Record<string, number> {
+export function decodeSensors(
+  data: Uint8Array,
+  standardMask: number,
+  extendedMask = 0,
+): Record<string, number> {
   const fields = selectedFields(standardMask, extendedMask);
-  if (data.length !== fields.length * 4) throw new Error(`Sensor payload has ${data.length} bytes; expected ${fields.length * 4}`);
+  if (data.length !== fields.length * 4)
+    throw new Error(`Sensor payload has ${data.length} bytes; expected ${fields.length * 4}`);
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
   return Object.fromEntries(fields.map((field, i) => [field.name, view.getFloat32(i * 4, false)]));
 }

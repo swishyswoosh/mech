@@ -1,4 +1,4 @@
-import {darkPalette, lightPalette} from './palettes.ts';
+import { darkPalette, lightPalette } from './palettes.ts';
 export type Appearance = 'light' | 'dark';
 export type Palette = typeof darkPalette;
 export function paletteFor(appearance: Appearance): Palette {
@@ -6,7 +6,16 @@ export function paletteFor(appearance: Appearance): Palette {
 }
 export function inputTheme(colors: Palette) {
   return {
-    inputPalette: {caret: colors.primary, selection: colors.selection, placeholder: colors.textMuted},
-    inputSurface: {backgroundColor: colors.bg, color: colors.text, caretColor: colors.primary, fontFamily: 'Inter'},
+    inputPalette: {
+      caret: colors.primary,
+      selection: colors.selection,
+      placeholder: colors.textMuted,
+    },
+    inputSurface: {
+      backgroundColor: colors.bg,
+      color: colors.text,
+      caretColor: colors.primary,
+      fontFamily: 'Inter',
+    },
   };
 }

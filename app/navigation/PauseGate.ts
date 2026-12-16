@@ -1,4 +1,4 @@
-import type { ControllerSession } from "../session/ControllerSession.ts";
+import type { ControllerSession } from '../session/ControllerSession.ts';
 /** A safety gate: successful focus-stop completion restores fresh input, never motion. */
 export class PauseGate {
   private held = false;
@@ -9,8 +9,9 @@ export class PauseGate {
     this.session = session;
     const observe = () => {
       const snapshot = session.store.getSnapshot();
-      if (snapshot.state === "paused" || snapshot.state === "failed") this.set(true);
-      else if (snapshot.safety.canControl || ["disconnected", "sleeping"].includes(snapshot.state)) this.set(false);
+      if (snapshot.state === 'paused' || snapshot.state === 'failed') this.set(true);
+      else if (snapshot.safety.canControl || ['disconnected', 'sleeping'].includes(snapshot.state))
+        this.set(false);
     };
     this.unsubscribe = session.store.subscribe(observe);
     observe();
@@ -30,9 +31,7 @@ export class PauseGate {
   async resume() {
     await this.session.handleWindowFocus();
     if (!this.session.store.getSnapshot().safety.canControl)
-      throw new Error(
-        "STOP has not completed successfully. Controls remain paused.",
-      );
+      throw new Error('STOP has not completed successfully. Controls remain paused.');
     this.set(false);
   }
   dispose() {
@@ -41,7 +40,7 @@ export class PauseGate {
   }
 }
 
-const pauseKey = Symbol.for("r2-controller.ui-pause-gate");
+const pauseKey = Symbol.for('r2-controller.ui-pause-gate');
 /** The owner is the live session, never the mounted React tree or hot module. */
 export function pauseGateFor(session: ControllerSession): PauseGate {
   const owner = session as ControllerSession & Record<symbol, PauseGate | undefined>;

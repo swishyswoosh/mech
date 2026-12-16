@@ -1,27 +1,22 @@
-import { useColors } from "../theme/useColors.ts";
-import React from "react";
-import { ScrollView, View, useWindowDimensions } from "react-native";
-import type { ScrollViewProps } from "react-native";
-import { HudText } from "../theme/Theme.tsx";
+import { useColors } from '../theme/useColors.ts';
+import React from 'react';
+import { ScrollView, View, useWindowDimensions } from 'react-native';
+import type { ScrollViewProps } from 'react-native';
+import { HudText } from '../theme/Theme.tsx';
 
 /** The shared frame for every tab's content, below the persistent HUD/navigation. */
-export function HudPage({
-  children,
-  contentContainerStyle,
-  style,
-  ...props
-}: ScrollViewProps) {
+export function HudPage({ children, contentContainerStyle, style, ...props }: ScrollViewProps) {
   const { width } = useWindowDimensions();
   return (
     <ScrollView
       {...props}
       style={[{ flex: 1, minWidth: 0 }, style]}
-      keyboardShouldPersistTaps={props.keyboardShouldPersistTaps ?? "handled"}
+      keyboardShouldPersistTaps={props.keyboardShouldPersistTaps ?? 'handled'}
       contentContainerStyle={[
         {
-          width: "100%",
+          width: '100%',
           maxWidth: 1200,
-          alignSelf: "center",
+          alignSelf: 'center',
           padding: width < 600 ? 16 : 24,
           paddingBottom: 48,
           gap: 16,
@@ -50,9 +45,9 @@ export function HudPageTitle({
   return (
     <View
       style={{
-        flexDirection: "row",
-        flexWrap: "wrap",
-        alignItems: "center",
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        alignItems: 'center',
         gap: 12,
         paddingBottom: compact ? 8 : 16,
         borderBottomWidth: 1,

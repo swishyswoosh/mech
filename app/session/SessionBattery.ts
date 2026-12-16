@@ -1,7 +1,7 @@
-import { commands, DroidResponseError, commandClaim } from "../../core/index.ts";
-import type { Command, Packet } from "../../core/index.ts";
-import { BatteryProfiling, batteryDeviceKey } from "./BatteryProfiling.ts";
-import type { BatteryProfilingStorage } from "./BatteryProfiling.ts";
+import { commands, DroidResponseError, commandClaim } from '../../core/index.ts';
+import type { Command, Packet } from '../../core/index.ts';
+import { BatteryProfiling, batteryDeviceKey } from './BatteryProfiling.ts';
+import type { BatteryProfilingStorage } from './BatteryProfiling.ts';
 
 /** Observation policy only: it never arms, replaces a source, or renews a lease. */
 export class SessionBattery {
@@ -71,12 +71,12 @@ export class SessionBattery {
     this.busy = true;
     try {
       const requests =
-        this.model.summary.mode === "waiting-full"
+        this.model.summary.mode === 'waiting-full'
           ? [commands.batteryState(), commands.battery()]
           : [commands.battery(), commands.batteryState()];
       for (const command of requests) {
         if (!current() || !this.quiet() || !this.model.needsPolling) return;
-        if (command.cid === 3 && this.model.summary.mode === "waiting-full") continue;
+        if (command.cid === 3 && this.model.summary.mode === 'waiting-full') continue;
         if (this.recent(command.cid) || this.unsupported.has(command.cid)) continue;
         this.attempts[command.cid] = Date.now();
         try {
@@ -87,7 +87,7 @@ export class SessionBattery {
           if (!current()) return;
           if (error instanceof DroidResponseError && [1, 2, 3].includes(error.packet.error ?? 0))
             this.unsupported.add(command.cid);
-          this.readError = `Battery ${command.cid === 3 ? "voltage" : "state"} read unavailable: ${String(error)}`;
+          this.readError = `Battery ${command.cid === 3 ? 'voltage' : 'state'} read unavailable: ${String(error)}`;
           this.changed();
           if (!(error instanceof DroidResponseError)) return;
         }

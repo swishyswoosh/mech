@@ -1,23 +1,23 @@
-import { AboutPanel } from "../components/AboutPanel.tsx";
-import { HudPage } from "../components/HudPage.tsx";
-import React, { useRef, useState } from "react";
-import { View, StyleSheet, Platform, useWindowDimensions } from "react-native";
-import type { ControllerSession } from "../session/ControllerSession.ts";
-import { HudPanel, HudButton } from "../components/Hud.tsx";
-import { HudText } from "../theme/Theme.tsx";
-import { Field } from "../library/Fields.tsx";
-import { InputMapping } from "../library/InputMapping.tsx";
+import { AboutPanel } from '../components/AboutPanel.tsx';
+import { HudPage } from '../components/HudPage.tsx';
+import React, { useRef, useState } from 'react';
+import { View, StyleSheet, useWindowDimensions } from 'react-native';
+import type { ControllerSession } from '../session/ControllerSession.ts';
+import { HudPanel, HudButton } from '../components/Hud.tsx';
+import { HudText } from '../theme/Theme.tsx';
+import { LibraryField } from '../library/Fields.tsx';
+import { InputMapping } from '../library/InputMapping.tsx';
 import {
   INPUT_ACTIONS,
   loadHudPreferences,
   defaultsHudPreferences,
   validateHudPreferences,
-} from "../library/preferences.ts";
-import type { HudPreferences, InputAction } from "../library/preferences.ts";
-import { loadInterface } from "../library/interfacePreferences.ts";
-import { loadSettings, saveSettings } from "../library/settings.ts";
-import type { InterfacePreferences } from "../library/interfacePreferences.ts";
-export type { InterfacePreferences } from "../library/interfacePreferences.ts";
+} from '../library/preferences.ts';
+import type { HudPreferences, InputAction } from '../library/preferences.ts';
+import { loadInterface } from '../library/interfacePreferences.ts';
+import { loadSettings, saveSettings } from '../library/settings.ts';
+import type { InterfacePreferences } from '../library/interfacePreferences.ts';
+export type { InterfacePreferences } from '../library/interfacePreferences.ts';
 function SettingsButton(props: React.ComponentProps<typeof HudButton>) {
   return (
     <HudButton
@@ -32,7 +32,6 @@ export function Settings({
   notify,
   applied,
   onApplied,
-  onAppearance,
   onHudChanged,
   onRecheckWheels,
   onSafety,
@@ -46,7 +45,7 @@ export function Settings({
   notify: (text: string) => void;
   applied?: InterfacePreferences;
   onApplied?: (prefs: InterfacePreferences) => void;
-  onAppearance?: (theme: "light" | "dark") => void;
+  onAppearance?: (theme: 'light' | 'dark') => void;
   onHudChanged?: (prefs: HudPreferences) => void;
   onRecheckWheels: () => void;
   onSafety?: () => void;
@@ -57,13 +56,13 @@ export function Settings({
 }) {
   const { width } = useWindowDimensions();
   const [about, setAbout] = useState(false);
-  const [draft, setDraft] = useState(() => loadHudPreferences(session)),
-    [interfaceDraft, setInterface] = useState(() => applied || loadInterface(session)),
-    [speeds, setSpeeds] = useState(() => loadHudPreferences(session).gearSpeeds.map(String)),
-    [speed, setSpeed] = useState(String((applied || loadInterface(session)).defaultSpeed)),
-    [reset, setReset] = useState(false),
-    [saving, setSaving] = useState(false),
-    [message, setMessage] = useState(() => loadSettings(session).error ?? "");
+  const [draft, setDraft] = useState(() => loadHudPreferences(session));
+  const [interfaceDraft, setInterface] = useState(() => applied || loadInterface(session));
+  const [speeds, setSpeeds] = useState(() => loadHudPreferences(session).gearSpeeds.map(String));
+  const [speed, setSpeed] = useState(String((applied || loadInterface(session)).defaultSpeed));
+  const [reset, setReset] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState(() => loadSettings(session).error ?? '');
   const [gamepad, setGamepad] = useState(
     () =>
       Object.fromEntries(
@@ -81,7 +80,7 @@ export function Settings({
         !speed.trim() ||
         INPUT_ACTIONS.some((a) => !gamepad[a].trim())
       )
-        throw new Error("Complete the speed and input fields before saving.");
+        throw new Error('Complete the speed and input fields before saving.');
       const next = validateHudPreferences({
         ...draft,
         gearSpeeds: speeds.map(Number) as [number, number, number],
@@ -95,7 +94,7 @@ export function Settings({
       });
       const defaultSpeed = Number(speed);
       if (!Number.isInteger(defaultSpeed) || defaultSpeed < 0 || defaultSpeed > 100)
-        throw new Error("Default speed must be a whole percentage from 0 to 100.");
+        throw new Error('Default speed must be a whole percentage from 0 to 100.');
       const prefs = {
         ...interfaceDraft,
         theme: applied?.theme ?? interfaceDraft.theme,
@@ -116,8 +115,8 @@ export function Settings({
       onApplied?.(prefs);
       onHudChanged?.(next);
       const result = newerEdits
-        ? "Submitted preferences saved. Newer edits remain in the draft."
-        : "Preferences saved.";
+        ? 'Submitted preferences saved. Newer edits remain in the draft.'
+        : 'Preferences saved.';
       setMessage(result);
       notify(result);
       setReset(false);
@@ -129,8 +128,8 @@ export function Settings({
     }
   };
   const restore = () => {
-    const next = loadHudPreferences(session),
-      prefs = applied || loadInterface(session);
+    const next = loadHudPreferences(session);
+    const prefs = applied || loadInterface(session);
     setDraft(next);
     setInterface(prefs);
     setSpeeds(next.gearSpeeds.map(String));
@@ -141,15 +140,15 @@ export function Settings({
         string
       >,
     );
-    setMessage(loadSettings(session).error ?? "Saved preferences restored.");
+    setMessage(loadSettings(session).error ?? 'Saved preferences restored.');
     setReset(false);
   };
   const defaults = () => {
     const next = defaultsHudPreferences();
     setDraft({ ...next, soundboard: draft.soundboard });
     setSpeeds(next.gearSpeeds.map(String));
-    setSpeed("25");
-    setInterface({ theme: "dark", defaultSpeed: 25, largeLabels: false });
+    setSpeed('25');
+    setInterface({ theme: 'dark', defaultSpeed: 25, largeLabels: false });
     setGamepad(
       Object.fromEntries(INPUT_ACTIONS.map((a) => [a, String(next.input.gamepad[a])])) as Record<
         InputAction,
@@ -157,7 +156,7 @@ export function Settings({
       >,
     );
     setReset(false);
-    setMessage("Defaults loaded into draft. Save preferences to apply.");
+    setMessage('Defaults loaded into draft. Save preferences to apply.');
   };
   return (
     <HudPage contentContainerStyle={{ padding: 8, paddingBottom: 8, gap: 4 }}>
@@ -173,7 +172,7 @@ export function Settings({
         <SettingsButton label="Reset input preferences" onPress={() => setReset(true)} />
       </View>
       <HudPanel style={s.panel}>
-        <View style={[s.row, { justifyContent: "space-between" }]}>
+        <View style={[s.row, { justifyContent: 'space-between' }]}>
           <HudText kind="heading" style={{ fontSize: 20 }}>
             Gears
           </HudText>
@@ -191,15 +190,15 @@ export function Settings({
               ]
             : [[0, 1, 2, 3]]
           ).map((row, rowIndex) => (
-            <View key={rowIndex} style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
+            <View key={rowIndex} style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
               {row.map((index) => (
                 <View key={index} style={{ flex: 1, minWidth: 0 }}>
-                  <Field
+                  <LibraryField
                     compact
-                    id={index === 3 ? "hud-default-speed" : `hud-gear-speed-${index}`}
+                    id={index === 3 ? 'hud-default-speed' : `hud-gear-speed-${index}`}
                     label={
                       index === 3
-                        ? "Default drive speed percent"
+                        ? 'Default drive speed percent'
                         : `Gear ${index + 1} speed percent`
                     }
                     value={index === 3 ? speed : speeds[index]}
@@ -219,19 +218,19 @@ export function Settings({
           Speeds are command percentages from 0–100. Saving releases held driving.
         </HudText>
       </HudPanel>
-      <View style={{ flexDirection: width < 900 ? "column" : "row", gap: 8 }}>
+      <View style={{ flexDirection: width < 900 ? 'column' : 'row', gap: 8 }}>
         <HudPanel style={[s.panel, width >= 900 ? { flex: 1 } : {}]}>
           <HudText kind="heading" style={{ fontSize: 20 }}>
             Accessibility
           </HudText>
           <View style={s.row}>
             <SettingsButton
-              label={`Haptics ${draft.haptics ? "on" : "off"}`}
+              label={`Haptics ${draft.haptics ? 'on' : 'off'}`}
               primary={draft.haptics}
               onPress={() => setDraft({ ...draft, haptics: !draft.haptics })}
             />
             <SettingsButton
-              label={`Large labels ${interfaceDraft.largeLabels ? "on" : "off"}`}
+              label={`Large labels ${interfaceDraft.largeLabels ? 'on' : 'off'}`}
               primary={interfaceDraft.largeLabels}
               onPress={() =>
                 setInterface({
@@ -241,7 +240,7 @@ export function Settings({
               }
             />
             <SettingsButton
-              label={`Nudge arrows ${draft.showNudges ? "on" : "off"}`}
+              label={`Nudge arrows ${draft.showNudges ? 'on' : 'off'}`}
               primary={draft.showNudges}
               onPress={() => setDraft({ ...draft, showNudges: !draft.showNudges })}
             />
@@ -254,7 +253,7 @@ export function Settings({
           <View style={s.row}>
             {onIntensity && (
               <SettingsButton
-                label={`Theme effects ${intensity ? "on" : "off"}`}
+                label={`Theme effects ${intensity ? 'on' : 'off'}`}
                 onPress={() => onIntensity(!intensity)}
               />
             )}
@@ -262,9 +261,9 @@ export function Settings({
             {onSafety && <SettingsButton label="About safety" onPress={onSafety} />}
           </View>
           <HudText muted style={{ fontSize: 12, lineHeight: 17 }}>
-            {session.mode === "remote"
-              ? "Controllers connected to the same service share preferences and drafts."
-              : "Your preferences and drafts are saved on this device."}
+            {session.mode === 'remote'
+              ? 'Controllers connected to the same service share preferences and drafts.'
+              : 'Your preferences and drafts are saved on this device.'}
           </HudText>
         </HudPanel>
       </View>
@@ -305,9 +304,9 @@ export function Settings({
 const s = StyleSheet.create({
   panel: { padding: 8, gap: 4 },
   row: {
-    flexDirection: "row",
-    flexWrap: "wrap",
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
-    alignItems: "center",
+    alignItems: 'center',
   },
 });

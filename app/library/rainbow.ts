@@ -9,12 +9,21 @@ const DOME_CHANNELS = [true, true, true, true, true, true, false, false];
 export function rainbowCommand(elapsedMs: number): Command {
   const phase = ((Math.max(0, elapsedMs) % RAINBOW_DURATION_MS) / RAINBOW_DURATION_MS) * 6;
   const x = Math.round(255 * (1 - Math.abs((phase % 2) - 1)));
-  const rgb = [[255,x,0],[x,255,0],[0,255,x],[0,x,255],[x,0,255],[255,0,x]][Math.floor(phase)];
+  const rgb = [
+    [255, x, 0],
+    [x, 255, 0],
+    [0, 255, x],
+    [0, x, 255],
+    [x, 0, 255],
+    [255, 0, x],
+  ][Math.floor(phase)];
   return selectedLightCommand([...rgb, ...rgb, 0, 0], DOME_CHANNELS);
 }
 
 type Port = {
-  store: { getSnapshot(): { state: string; connectionEpoch?: number; safety: { canControl: boolean } } };
+  store: {
+    getSnapshot(): { state: string; connectionEpoch?: number; safety: { canControl: boolean } };
+  };
   executeManual(command: Command): Promise<unknown>;
   executeLightFrame?(command: Command, current?: () => boolean): Promise<unknown>;
   cancelLocalSources(): void;
@@ -28,7 +37,7 @@ type Clock = {
 const clock: Clock = {
   now: () => performance.now(),
   setTimeout: (callback, ms) => setTimeout(callback, ms),
-  clearTimeout: timer => clearTimeout(timer as ReturnType<typeof setTimeout>),
+  clearTimeout: (timer) => clearTimeout(timer as ReturnType<typeof setTimeout>),
 };
 
 /** Foreground-only effect; delayed acknowledgments never create a catch-up queue. */
@@ -40,7 +49,9 @@ export class RainbowAnimation {
   private changed: (active: boolean) => void;
   private clock: Clock;
   constructor(port: Port, changed: (active: boolean) => void, scheduler: Clock = clock) {
-    this.port = port; this.changed = changed; this.clock = scheduler;
+    this.port = port;
+    this.changed = changed;
+    this.clock = scheduler;
   }
 
   cancel() {
@@ -57,22 +68,35 @@ export class RainbowAnimation {
     const generation = ++this.generation;
     const valid = () => {
       const current = this.port.store.getSnapshot();
-      return generation === this.generation && current.state === 'ready' && current.safety.canControl && current.connectionEpoch === connectionEpoch;
+      return (
+        generation === this.generation &&
+        current.state === 'ready' &&
+        current.safety.canControl &&
+        current.connectionEpoch === connectionEpoch
+      );
     };
     const unregister = this.port.registerCancel(() => this.cancel());
     this.running = true;
     this.changed(true);
     try {
       if (!valid()) return;
-      const send = (elapsed: number) => this.port.executeLightFrame
-        ? this.port.executeLightFrame(rainbowCommand(elapsed), valid)
-        : this.port.executeManual(rainbowCommand(elapsed));
+      const send = (elapsed: number) =>
+        this.port.executeLightFrame
+          ? this.port.executeLightFrame(rainbowCommand(elapsed), valid)
+          : this.port.executeManual(rainbowCommand(elapsed));
       await send(0);
       const start = this.clock.now();
       while (valid()) {
-        await new Promise<void>(resolve => {
-          const timer = this.clock.setTimeout(() => { this.wake = undefined; resolve(); }, FRAME_MS);
-          this.wake = () => { this.clock.clearTimeout(timer); this.wake = undefined; resolve(); };
+        await new Promise<void>((resolve) => {
+          const timer = this.clock.setTimeout(() => {
+            this.wake = undefined;
+            resolve();
+          }, FRAME_MS);
+          this.wake = () => {
+            this.clock.clearTimeout(timer);
+            this.wake = undefined;
+            resolve();
+          };
         });
         if (!valid()) return;
         const elapsed = this.clock.now() - start;

@@ -2,16 +2,16 @@ import {
   buildBatteryProfile,
   estimateBatteryPercent,
   validBatteryProfile,
-} from "../../core/batteryProfile.ts";
+} from '../../core/batteryProfile.ts';
 import type {
   BatteryCycle,
   BatteryProfile,
   BatteryProfileResult,
   BatterySample,
-} from "../../core/batteryProfile.ts";
-import type { Packet } from "../../core/protocol.ts";
-import { LOCAL_JSON_MAX_BYTES, localTextBytes } from "../../core/localJson.ts";
-export const BATTERY_PROFILING_KEY = "battery.profiling.v1";
+} from '../../core/batteryProfile.ts';
+import type { Packet } from '../../core/protocol.ts';
+import { LOCAL_JSON_MAX_BYTES, localTextBytes } from '../../core/localJson.ts';
+export const BATTERY_PROFILING_KEY = 'battery.profiling.v1';
 export interface BatteryProfilingStorage {
   load(): string | null;
   save(value: string, expected: string | null): void | Promise<void>;
@@ -28,7 +28,7 @@ export type BatteryProfilingSummary = {
   deviceKey?: string;
   deviceName?: string;
   devices: Array<{ key: string; name: string }>;
-  mode: "idle" | "waiting-full" | "recording";
+  mode: 'idle' | 'waiting-full' | 'recording';
   runs: BatteryCycle[];
   current?: BatteryCycle;
   sampleCount: number;
@@ -42,71 +42,71 @@ export type BatteryProfilingSummary = {
 };
 export type BatteryEstimate = { percent: number; at: number; volts: number; profileId: string };
 const validTime = (n: unknown): n is number =>
-  typeof n === "number" && Number.isSafeInteger(n) && n >= 0;
+  typeof n === 'number' && Number.isSafeInteger(n) && n >= 0;
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 export function batteryDeviceKey(id?: string, hardwareId?: string) {
-  if (hardwareId?.trim() && hardwareId !== "desktop:last") return `hardware:${hardwareId}`;
-  if (id?.trim() && id !== "desktop:last") return `id:${id}`;
+  if (hardwareId?.trim() && hardwareId !== 'desktop:last') return `hardware:${hardwareId}`;
+  if (id?.trim() && id !== 'desktop:last') return `id:${id}`;
   return undefined;
 }
-function validSample(s: any): s is BatterySample {
+function validSample(value: unknown): value is BatterySample {
+  const s = value as Partial<BatterySample> | null | undefined;
   return (
     !!s &&
     validTime(s.at) &&
     Number.isFinite(s.volts) &&
-    s.volts > 0 &&
-    s.volts <= 655.35 &&
-    typeof s.quiet === "boolean" &&
+    s.volts! > 0 &&
+    s.volts! <= 655.35 &&
+    typeof s.quiet === 'boolean' &&
     (s.state === undefined || (Number.isInteger(s.state) && s.state >= 0 && s.state <= 255))
   );
 }
 function parse(raw: string): Document {
-  const doc = JSON.parse(raw);
+  const doc = JSON.parse(raw) as Document;
   if (
     doc?.version !== 1 ||
     !doc.devices ||
     Array.isArray(doc.devices) ||
-    typeof doc.devices !== "object" ||
+    typeof doc.devices !== 'object' ||
     Object.keys(doc.devices).length > 50
   )
-    throw Error("Unrecognized battery profiling data");
+    throw Error('Unrecognized battery profiling data');
   let count = 0;
-  for (const [key, d] of Object.entries(doc.devices) as Array<[string, any]>) {
+  for (const [key, d] of Object.entries(doc.devices)) {
     if (
       !/^(id|hardware):.+/.test(key) ||
       !d ||
-      typeof d.name !== "string" ||
-      typeof d.armed !== "boolean" ||
+      typeof d.name !== 'string' ||
+      typeof d.armed !== 'boolean' ||
       !Array.isArray(d.runs) ||
       d.runs.length > 100
     )
-      throw Error("Damaged battery profiling device");
+      throw Error('Damaged battery profiling device');
     const ids = new Set<string>();
     for (const c of d.runs) {
       if (
         !c ||
-        typeof c.id !== "string" ||
+        typeof c.id !== 'string' ||
         ids.has(c.id) ||
         c.deviceKey !== key ||
         !validTime(c.startedAt) ||
-        !["reported", "confirmed"].includes(c.full) ||
+        !['reported', 'confirmed'].includes(c.full) ||
         !Array.isArray(c.samples) ||
         !c.samples.every(validSample) ||
         (c.endedAt !== undefined && (!validTime(c.endedAt) || c.endedAt < c.startedAt)) ||
-        (c.endpoint !== undefined && !["critical", "shutdown"].includes(c.endpoint)) ||
-        (c.problem !== undefined && typeof c.problem !== "string") ||
-        (c.dischargeObserved !== undefined && typeof c.dischargeObserved !== "boolean")
+        (c.endpoint !== undefined && !['critical', 'shutdown'].includes(c.endpoint)) ||
+        (c.problem !== undefined && typeof c.problem !== 'string') ||
+        (c.dischargeObserved !== undefined && typeof c.dischargeObserved !== 'boolean')
       )
-        throw Error("Damaged battery discharge cycle");
+        throw Error('Damaged battery discharge cycle');
       ids.add(c.id);
       count += c.samples.length;
     }
     if (
       d.recording !== undefined &&
-      (!ids.has(d.recording) ||
-        d.runs.find((c: BatteryCycle) => c.id === d.recording).endedAt !== undefined)
+      (!ids.has(d.recording) || d.runs.find((c) => c.id === d.recording)!.endedAt !== undefined)
     )
-      throw Error("Invalid active discharge cycle");
+      throw Error('Invalid active discharge cycle');
     if (
       d.activeProfile !== undefined &&
       (!validBatteryProfile(d.activeProfile) ||
@@ -114,9 +114,9 @@ function parse(raw: string): Document {
         !d.activeProfile.trainingCycleIds.every((id: string) => ids.has(id)) ||
         !ids.has(d.activeProfile.validationCycleId))
     )
-      throw Error("Invalid saved battery profile");
+      throw Error('Invalid saved battery profile');
   }
-  if (count > 6000) throw Error("Battery profiling data exceeds 6,000 readings");
+  if (count > 6000) throw Error('Battery profiling data exceeds 6,000 readings');
   return doc;
 }
 
@@ -132,7 +132,7 @@ export class BatteryProfiling {
   private error?: string;
   private key?: string;
   private bindingGeneration = 0;
-  private name = "R2-D2";
+  private name = 'R2-D2';
   private latest?: BatterySample;
   private lastState?: { value: number; at: number };
   summary!: BatteryProfilingSummary;
@@ -160,13 +160,13 @@ export class BatteryProfiling {
       deviceKey: this.key,
       deviceName: this.key ? this.name : undefined,
       devices: Object.entries(this.draft.devices).map(([key, d]) => ({ key, name: d.name })),
-      mode: d?.recording ? "recording" : d?.armed ? "waiting-full" : "idle",
+      mode: d?.recording ? 'recording' : d?.armed ? 'waiting-full' : 'idle',
       runs: d?.runs ?? [],
       current: d?.runs.find((r) => r.id === d.recording),
       sampleCount: d?.runs.reduce((sum, r) => sum + r.samples.length, 0) ?? 0,
       pending: this.draft !== this.saved,
       storageError: this.error,
-      validation: buildBatteryProfile(this.key ?? "", d?.runs ?? []),
+      validation: buildBatteryProfile(this.key ?? '', d?.runs ?? []),
       activeProfile: this.key ? this.saved.devices[this.key]?.activeProfile : undefined,
       canExport: this.raw !== null,
     };
@@ -190,7 +190,7 @@ export class BatteryProfiling {
       this.fail(error);
     }
   }
-  bind(key: string | undefined, name = "R2-D2") {
+  bind(key: string | undefined, name = 'R2-D2') {
     this.bindingGeneration = (this.bindingGeneration ?? 0) + 1;
     this.refresh();
     this.key = key && /^(id|hardware):.+/.test(key) ? key : undefined;
@@ -201,33 +201,33 @@ export class BatteryProfiling {
   }
   selectOffline(key: string) {
     const device = this.draft.devices[key];
-    if (!device) throw Error("Unknown battery profiling droid");
+    if (!device) throw Error('Unknown battery profiling droid');
     this.bind(key, device.name);
   }
   private check() {
     if (this.error) throw Error(this.error);
-    if (!this.key) throw Error("Connect a droid with a stable identity before profiling.");
+    if (!this.key) throw Error('Connect a droid with a stable identity before profiling.');
   }
   private edit(change: (device: Device) => void) {
     this.refresh();
     this.check();
-    const key = this.key!,
-      next = clone(this.draft);
+    const key = this.key!;
+    const next = clone(this.draft);
     const d = (next.devices[key] ??= { name: this.name, armed: false, runs: [] });
     d.name = this.name;
     change(d);
-    const text = JSON.stringify(next),
-      count = Object.values(next.devices).reduce(
-        (sum, x) => sum + x.runs.reduce((n, r) => n + r.samples.length, 0),
-        0,
-      );
+    const text = JSON.stringify(next);
+    const count = Object.values(next.devices).reduce(
+      (sum, x) => sum + x.runs.reduce((n, r) => n + r.samples.length, 0),
+      0,
+    );
     if (
       localTextBytes(text) > 1_500_000 ||
       count > 6000 ||
       d.runs.length > 100 ||
       Object.keys(next.devices).length > 50
     ) {
-      this.fail("History is full; export it before arranging further collection.");
+      this.fail('History is full; export it before arranging further collection.');
       return;
     }
     this.draft = next;
@@ -236,9 +236,9 @@ export class BatteryProfiling {
   }
   private write() {
     if (this.work || this.draft === this.saved || this.error) return;
-    const next = this.draft,
-      text = JSON.stringify(next),
-      expected = this.raw;
+    const next = this.draft;
+    const text = JSON.stringify(next);
+    const expected = this.raw;
     const committed = () => {
       this.saved = next;
       this.raw = text;
@@ -246,7 +246,7 @@ export class BatteryProfiling {
     };
     try {
       const result = this.storage.save(text, expected);
-      if (result && typeof result.then === "function") {
+      if (result && typeof result.then === 'function') {
         this.work = Promise.resolve(result).then(
           () => {
             this.work = undefined;
@@ -269,10 +269,10 @@ export class BatteryProfiling {
   async flush() {
     while (this.work) await this.work;
   }
-  private start(full: "reported" | "confirmed", at: number) {
-    if (!validTime(at)) throw Error("Invalid full-charge time");
+  private start(full: 'reported' | 'confirmed', at: number) {
+    if (!validTime(at)) throw Error('Invalid full-charge time');
     this.edit((d) => {
-      if (d.recording) throw Error("Stop the current cycle before starting another.");
+      if (d.recording) throw Error('Stop the current cycle before starting another.');
       const id = `${at}-${Math.random().toString(36).slice(2)}`;
       d.runs.push({ id, deviceKey: this.key!, startedAt: at, full, samples: [] });
       d.recording = id;
@@ -281,28 +281,28 @@ export class BatteryProfiling {
   }
   arm() {
     this.edit((d) => {
-      if (d.recording) throw Error("A cycle is already recording.");
+      if (d.recording) throw Error('A cycle is already recording.');
       d.armed = true;
     });
   }
   startFull(at = Date.now()) {
-    this.start("confirmed", at);
+    this.start('confirmed', at);
   }
   stop(at = Date.now()) {
     this.edit((d) => {
       const run = d.runs.find((r) => r.id === d.recording);
       if (run) {
         run.endedAt = Math.max(at, run.startedAt);
-        run.problem = "Stopped before a confirmed low-battery endpoint";
+        run.problem = 'Stopped before a confirmed low-battery endpoint';
       }
       d.recording = undefined;
       d.armed = false;
     });
   }
-  private finish(endpoint: "critical" | "shutdown", at: number) {
+  private finish(endpoint: 'critical' | 'shutdown', at: number) {
     this.edit((d) => {
       const run = d.runs.find((r) => r.id === d.recording);
-      if (!run) throw Error("No discharge cycle is recording.");
+      if (!run) throw Error('No discharge cycle is recording.');
       run.endedAt = Math.max(at, run.startedAt);
       run.endpoint = endpoint;
       d.recording = undefined;
@@ -310,10 +310,10 @@ export class BatteryProfiling {
     });
   }
   finishShutdown(at = Date.now()) {
-    this.finish("shutdown", at);
+    this.finish('shutdown', at);
   }
   connection(state: string) {
-    if (["disconnected", "sleeping", "failed"].includes(state)) {
+    if (['disconnected', 'sleeping', 'failed'].includes(state)) {
       this.latest = undefined;
       this.lastState = undefined;
     }
@@ -331,7 +331,7 @@ export class BatteryProfiling {
     ) {
       this.edit((device) => {
         const current = device.runs.find((r) => r.id === device.recording)!;
-        current.problem = "Returned to Full after discharge; recharge may have been missed";
+        current.problem = 'Returned to Full after discharge; recharge may have been missed';
         current.endedAt = Math.max(at, current.startedAt);
         device.recording = undefined;
       });
@@ -340,11 +340,11 @@ export class BatteryProfiling {
       this.edit((device) => {
         device.runs.find((r) => r.id === device.recording)!.dischargeObserved = true;
       });
-    if (value === 0 && d?.armed && !d.recording) this.start("reported", at);
+    if (value === 0 && d?.armed && !d.recording) this.start('reported', at);
     if (value === 1 && d?.recording)
       this.edit((device) => {
         const run = device.runs.find((r) => r.id === device.recording)!;
-        run.problem = "Charging observed during discharge";
+        run.problem = 'Charging observed during discharge';
         run.endedAt = Math.max(at, run.startedAt);
         device.recording = undefined;
       });
@@ -355,7 +355,7 @@ export class BatteryProfiling {
       at >= this.latest.at &&
       at - this.latest.at <= 120000
     )
-      this.finish("critical", at);
+      this.finish('critical', at);
   }
   response(packet: Packet, context: { quiet: boolean }, at = Date.now()) {
     if (!(packet.flags & 1) || packet.error || packet.did !== 19 || !validTime(at)) return;
@@ -382,7 +382,7 @@ export class BatteryProfiling {
             const last = run.samples.at(-1);
             if (!last || at - last.at >= 5000) run.samples.push(sample);
           });
-        if (current && !this.error && state === 5 && context.quiet) this.finish("critical", at);
+        if (current && !this.error && state === 5 && context.quiet) this.finish('critical', at);
       }
     } catch (error) {
       this.fail(error);
@@ -413,8 +413,8 @@ export class BatteryProfiling {
     return !this.error && !!(d?.armed || d?.recording || this.summary.activeProfile);
   }
   estimate(now = Date.now()): BatteryEstimate | undefined {
-    const p = this.key ? this.saved.devices[this.key]?.activeProfile : undefined,
-      s = this.latest;
+    const p = this.key ? this.saved.devices[this.key]?.activeProfile : undefined;
+    const s = this.latest;
     if (!p || !s || !s.quiet || now < s.at || now - s.at > 120000) return undefined;
     if (
       this.lastState &&
@@ -430,7 +430,7 @@ export class BatteryProfiling {
   }
   private requireBinding(generation: number) {
     if (generation !== (this.bindingGeneration ?? 0))
-      throw Error("Battery profiling droid changed; review the selected droid before retrying.");
+      throw Error('Battery profiling droid changed; review the selected droid before retrying.');
   }
   async applyRecordingAction(change: () => void) {
     const binding = this.bindingGeneration ?? 0;
@@ -447,7 +447,7 @@ export class BatteryProfiling {
     this.check();
     const candidate = this.summary.validation.profile;
     if (!candidate || candidate.id !== expectedId)
-      throw Error("The candidate changed or is not validated. Review it again before using it.");
+      throw Error('The candidate changed or is not validated. Review it again before using it.');
     this.edit((d) => {
       d.activeProfile = clone(candidate);
     });
@@ -467,17 +467,17 @@ export class BatteryProfiling {
     if (this.error) throw Error(this.error);
   }
   export() {
-    if (this.work) throw Error("Wait for pending saves before exporting.");
+    if (this.work) throw Error('Wait for pending saves before exporting.');
     const text = this.unreadable
       ? JSON.stringify({ version: 1, recovery: true, original: this.raw })
       : JSON.stringify({
           ...this.saved,
           exportedAt: Date.now(),
           notes:
-            "Per-droid calibration of usable runtime under similar use; not measured charge. Only explicit Use this profile activates a validated curve. Incomplete cycles and gaps are retained.",
+            'Per-droid calibration of usable runtime under similar use; not measured charge. Only explicit Use this profile activates a validated curve. Incomplete cycles and gaps are retained.',
         });
     const bytes = localTextBytes(text);
-    if (bytes > LOCAL_JSON_MAX_BYTES) throw Error("Profiling export exceeds the 2 MB file limit.");
+    if (bytes > LOCAL_JSON_MAX_BYTES) throw Error('Profiling export exceeds the 2 MB file limit.');
     return { name: `r2-battery-profiling-${Date.now()}.json`, text, bytes };
   }
 }

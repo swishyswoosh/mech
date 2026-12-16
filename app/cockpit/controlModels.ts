@@ -19,12 +19,8 @@ export class FloatingJoystick {
     return [0, 0];
   }
   move(pointer: number, x: number, y: number, radius: number) {
-    if (this.pointer !== pointer || !Number.isFinite(radius) || radius <= 0)
-      return;
-    return shapePoint(
-      (x - this.origin[0]) / radius,
-      (this.origin[1] - y) / radius,
-    );
+    if (this.pointer !== pointer || !Number.isFinite(radius) || radius <= 0) return;
+    return shapePoint((x - this.origin[0]) / radius, (this.origin[1] - y) / radius);
   }
   end(pointer: number) {
     if (this.pointer !== pointer) return false;
@@ -40,8 +36,10 @@ export function angleAt(x: number, y: number) {
   return Math.round(Math.max(-160, Math.min(180, angle)));
 }
 
-/** arcade() already removes a radial dead zone. Encode a shaped demand so its
- * existing normalization yields the requested expo response, without a second dead zone. */
+/**
+ * arcade() already removes a radial dead zone. Encode a shaped demand so its
+ * existing normalization yields the requested expo response, without a second dead zone.
+ */
 export function toArcadeInput(point: [number, number]): [number, number] {
   const radius = Math.hypot(...point);
   if (!radius) return [0, 0];

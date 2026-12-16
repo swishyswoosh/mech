@@ -1,1 +1,1 @@
-export {startExternalInput} from './externalInputBrowser.ts';
+export { startExternalInput } from './externalInputBrowser.ts';

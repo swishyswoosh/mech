@@ -1,1 +1,1 @@
-module.exports = {project: {android: {sourceDir: '.', appName: 'app'}}};
+module.exports = { project: { android: { sourceDir: '.', appName: 'app' } } };

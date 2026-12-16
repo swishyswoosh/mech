@@ -1,19 +1,23 @@
-import { DroidSession } from "../app/session/DroidSession.ts";
-import { DEFAULT_DESKTOP_ENDPOINT, DESKTOP_DROID_ID, DesktopBleTransport } from "../core/transports/desktopBridge.ts";
-import { BrowserBleTransport, parseServiceUuids } from "../core/transports/webBluetooth.ts";
-import type { ConnectionOwnership } from "./ownershipLock.ts";
-import { BrowserConnectionLock } from "./ownershipLock.ts";
-import { browserBatteryProfilingStorage } from "./batteryStorage.ts";
-import { browserPreferenceStorage } from "./preferenceStorage.ts";
+import { DroidSession } from '../app/session/DroidSession.ts';
+import {
+  DEFAULT_DESKTOP_ENDPOINT,
+  DESKTOP_DROID_ID,
+  DesktopBleTransport,
+} from '../core/transports/desktopBridge.ts';
+import { BrowserBleTransport, parseServiceUuids } from '../core/transports/webBluetooth.ts';
+import type { ConnectionOwnership } from './ownershipLock.ts';
+import { BrowserConnectionLock } from './ownershipLock.ts';
+import { browserBatteryProfilingStorage } from './batteryStorage.ts';
+import { browserPreferenceStorage } from './preferenceStorage.ts';
 declare const __MECH_DESKTOP_BRIDGE_ENDPOINT__: string;
-const desktopEndpoint = typeof __MECH_DESKTOP_BRIDGE_ENDPOINT__ === "undefined"
-  ? DEFAULT_DESKTOP_ENDPOINT : __MECH_DESKTOP_BRIDGE_ENDPOINT__;
-/** Browser wiring only. All control state and safety work lives in DroidSession. */
+const desktopEndpoint =
+  typeof __MECH_DESKTOP_BRIDGE_ENDPOINT__ === 'undefined'
+    ? DEFAULT_DESKTOP_ENDPOINT
+    : __MECH_DESKTOP_BRIDGE_ENDPOINT__;
+/** Adapts browser storage and Bluetooth selection to the shared session. */
 export class WebPort extends DroidSession {
   // A physical droid can be authorized through both Chrome and the desktop
   // bridge. Deduplication preserves the currently selected transport ID.
-  // This method also replaces discovery on retained sessions after a hot update;
-  // no constructor, permission revocation or transport replacement is needed.
   override async authorizedDroids() {
     const [droids, desktop] = await Promise.all([
       BrowserBleTransport.authorizedDroids().catch(() => []),
@@ -22,10 +26,10 @@ export class WebPort extends DroidSession {
     if (!desktop.available) return droids;
     const native = {
       id: DESKTOP_DROID_ID,
-      name: `${desktop.droid?.name ?? "Find R2"} (Desktop Bluetooth)`,
+      name: `${desktop.droid?.name ?? 'Find R2'} (Desktop Bluetooth)`,
     };
     const hardwareName = desktop.droid?.name.trim().toUpperCase();
-    const matches = /^D2-[0-9A-F]{4}$/.test(hardwareName ?? "")
+    const matches = /^D2-[0-9A-F]{4}$/.test(hardwareName ?? '')
       ? droids.filter((droid) => droid.name.trim().toUpperCase() === hardwareName)
       : [];
     // Generic aliases and ambiguous names do not establish a shared identity.
@@ -46,8 +50,8 @@ export class WebPort extends DroidSession {
       disconnectStopTimeoutMs: options.disconnectStopTimeoutMs,
       initialDetail:
         globalThis.isSecureContext && globalThis.navigator?.bluetooth
-          ? "Choose a droid to begin."
-          : "Web Bluetooth requires Chrome on HTTPS or localhost.",
+          ? 'Choose a droid to begin.'
+          : 'Web Bluetooth requires Chrome on HTTPS or localhost.',
       batteryProfilingStorage: browserBatteryProfilingStorage(
         {
           getItem: (key) => localStorage.getItem(key),
@@ -61,7 +65,7 @@ export class WebPort extends DroidSession {
       }),
       hooks: { ownership: options.ownership ?? new BrowserConnectionLock() },
       factory: {
-        validateServices: (services) => parseServiceUuids(services.join(",")),
+        validateServices: (services) => parseServiceUuids(services.join(',')),
         open: async ({ services, authorizedId, onDisconnect, selection }) => {
           selection(authorizedId === undefined);
           const transport =
@@ -77,7 +81,7 @@ export class WebPort extends DroidSession {
                   id: authorizedId,
                   name:
                     transport instanceof DesktopBleTransport
-                      ? (transport.droid?.name ?? "R2 (Desktop Bluetooth)")
+                      ? (transport.droid?.name ?? 'R2 (Desktop Bluetooth)')
                       : undefined,
                 };
           return {

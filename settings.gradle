@@ -1,0 +1,2 @@
+rootProject.name = 'mech-format'
+rootProject.buildFileName = 'scripts/format-groovy/build.gradle'

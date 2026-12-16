@@ -1,15 +1,15 @@
-import { useColors } from "../theme/useColors.ts";
-import React, { useEffect, useRef } from "react";
-import { Animated, Easing, View, StyleSheet, Platform } from "react-native";
-import Svg, { Circle, Path, G } from "react-native-svg";
-import { useMotion } from "../theme/Theme.tsx";
+import { useColors } from '../theme/useColors.ts';
+import { useEffect, useRef } from 'react';
+import { Animated, Easing, View, StyleSheet, Platform } from 'react-native';
+import Svg, { Circle, Path, G } from 'react-native-svg';
+import { useMotion } from '../theme/Theme.tsx';
 export function Starfield() {
   const colors = useColors();
 
   const motion = useMotion();
   const opacity = useRef(new Animated.Value(0.5)).current;
   useEffect(() => {
-    if (Platform.OS === "web") return;
+    if (Platform.OS === 'web') return;
     if (!motion) {
       opacity.setValue(0.4);
       return;
@@ -62,13 +62,13 @@ export function Starfield() {
     </Animated.View>
   );
 }
-export function Radar({size = 250}: {size?: number}) {
+export function Radar({ size = 250 }: { size?: number }) {
   const colors = useColors();
 
   const motion = useMotion();
   const rotation = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    if (Platform.OS === "web") return;
+    if (Platform.OS === 'web') return;
     rotation.setValue(0);
     if (!motion) return;
     const animation = Animated.loop(
@@ -83,17 +83,10 @@ export function Radar({size = 250}: {size?: number}) {
     return () => animation.stop();
   }, [motion, rotation]);
   return (
-    <View style={{ width: size, height: size, alignSelf: "center" }}>
+    <View style={{ width: size, height: size, alignSelf: 'center' }}>
       <Svg width="100%" height="100%" viewBox="0 0 250 250" aria-hidden={true}>
         {[116, 82, 44].map((r) => (
-          <Circle
-            key={r}
-            cx={125}
-            cy={125}
-            r={r}
-            stroke={colors.line2}
-            fill="none"
-          />
+          <Circle key={r} cx={125} cy={125} r={r} stroke={colors.line2} fill="none" />
         ))}
         <Path d="M9 125h232M125 9v232" stroke={colors.line2} />
         <Circle cx={125} cy={125} r={6} fill={colors.primary} />
@@ -110,19 +103,14 @@ export function Radar({size = 250}: {size?: number}) {
               {
                 rotate: rotation.interpolate({
                   inputRange: [0, 1],
-                  outputRange: ["0deg", "360deg"],
+                  outputRange: ['0deg', '360deg'],
                 }),
               },
             ],
           },
         ]}
       >
-        <Svg
-          width="100%"
-          height="100%"
-          viewBox="0 0 250 250"
-          aria-hidden={true}
-        >
+        <Svg width="100%" height="100%" viewBox="0 0 250 250" aria-hidden={true}>
           <Path d="M125 125L125 9A116 116 0 0 0 25 67Z" fill={colors.tint} />
           <Path d="M125 125V9" stroke={colors.primary} strokeWidth={2} />
         </Svg>

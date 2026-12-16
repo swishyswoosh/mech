@@ -1,9 +1,8 @@
-import React from "react";
-import { ScrollView, View } from "react-native";
-import { HudPanel } from "../components/Hud.tsx";
-import { HudText } from "../theme/Theme.tsx";
-import { Field, CompactButton } from "./Controls.tsx";
-import type { PathEditor } from "./usePathEditor.ts";
+import { ScrollView, View } from 'react-native';
+import { HudPanel } from '../components/Hud.tsx';
+import { HudText } from '../theme/Theme.tsx';
+import { WorkshopField, CompactButton } from './Controls.tsx';
+import type { PathEditor } from './usePathEditor.ts';
 
 export function PathSettings({ editor }: { editor: PathEditor }) {
   const {
@@ -27,9 +26,9 @@ export function PathSettings({ editor }: { editor: PathEditor }) {
       <HudText kind="heading" style={{ fontSize: 16 }}>
         Route settings & geometry
       </HudText>
-      <View style={{ flexDirection: "row", gap: 6 }}>
+      <View style={{ flexDirection: 'row', gap: 6 }}>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Field
+          <WorkshopField
             compact
             label="Path speed cap percent"
             value={speed}
@@ -40,7 +39,7 @@ export function PathSettings({ editor }: { editor: PathEditor }) {
           />
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Field
+          <WorkshopField
             compact
             label="Start orientation degrees"
             value={orientation}
@@ -51,7 +50,7 @@ export function PathSettings({ editor }: { editor: PathEditor }) {
           />
         </View>
       </View>
-      <Field
+      <WorkshopField
         compact
         label="Drawing point spacing preview units"
         value={spacing}
@@ -67,7 +66,7 @@ export function PathSettings({ editor }: { editor: PathEditor }) {
         label="Save path draft"
         primary
         disabled={saving || saveBlocked}
-        text={saving ? "Saving path draft…" : "Save path draft"}
+        text={saving ? 'Saving path draft…' : 'Save path draft'}
         onPress={() => attempt(save)}
       />
       <ScrollView style={{ maxHeight: 144 }} nestedScrollEnabled>

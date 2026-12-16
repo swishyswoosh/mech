@@ -1,20 +1,20 @@
-import { loadPreferences, parsePreferences } from "../preferences.ts";
-import type { InterfacePreferences } from "../preferences.ts";
+import { loadPreferences, parsePreferences } from '../preferences.ts';
+import type { InterfacePreferences } from '../preferences.ts';
 import {
   defaultsHudPreferences,
   decodeHudPreferences,
   HUD_PREFERENCE_KEY,
   validateHudPreferences,
-} from "./preferences.ts";
-import type { HudPreferences } from "./preferences.ts";
+} from './preferences.ts';
+import type { HudPreferences } from './preferences.ts';
 
-export const SETTINGS_PREFERENCE_KEY = "controllerSettings";
-export const INTERFACE_PREFERENCE_KEY = "interfacePreferences";
+export const SETTINGS_PREFERENCE_KEY = 'controllerSettings';
+export const INTERFACE_PREFERENCE_KEY = 'interfacePreferences';
 export type PreferenceStore = {
   loadPreference(key: string): string | null;
   savePreference(key: string, value: string): void | Promise<void>;
 };
-type Reader = Pick<PreferenceStore, "loadPreference">;
+type Reader = Pick<PreferenceStore, 'loadPreference'>;
 export type ControllerSettings = {
   version: 1;
   hud: HudPreferences;
@@ -26,7 +26,7 @@ const pendingSettings = new WeakMap<PreferenceStore, PendingSettings>();
 
 function parseSettings(text: string): ControllerSettings {
   const value = JSON.parse(text);
-  if (!value || value.version !== 1) throw Error("Unsupported controller settings version.");
+  if (!value || value.version !== 1) throw Error('Unsupported controller settings version.');
   return {
     version: 1,
     hud: validateHudPreferences(value.hud),
@@ -59,7 +59,7 @@ export function loadSettings(session: Reader): LoadedSettings {
 
 export function saveSettings(
   session: PreferenceStore,
-  settings: Pick<ControllerSettings, "hud" | "interface">,
+  settings: Pick<ControllerSettings, 'hud' | 'interface'>,
 ) {
   const next: ControllerSettings = {
     version: 1,
@@ -71,7 +71,7 @@ export function saveSettings(
 
 export function updateSettings(
   session: PreferenceStore,
-  change: (current: ControllerSettings) => Pick<ControllerSettings, "hud" | "interface">,
+  change: (current: ControllerSettings) => Pick<ControllerSettings, 'hud' | 'interface'>,
 ): void | Promise<void> {
   let state = pendingSettings.get(session);
   if (!state) {
@@ -83,7 +83,7 @@ export function updateSettings(
   const apply = () => {
     if (generation !== writes.generation)
       throw Error(
-        "An earlier settings save failed. Review your draft and use a fresh save action.",
+        'An earlier settings save failed. Review your draft and use a fresh save action.',
       );
     const current = loadSettings(session);
     if (current.error) throw Error(current.error);

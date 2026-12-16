@@ -61,7 +61,7 @@ export class PatrolRunner {
       for (let index = 0; index < repetitions; index++) {
         if (!valid()) return;
         let outcome: RunSnapshot | undefined;
-        const player = this.create(state => {
+        const player = this.create((state) => {
           if (!valid() || this.player !== player) return;
           outcome = state;
           if (state.status === 'completed' && index + 1 < repetitions) {

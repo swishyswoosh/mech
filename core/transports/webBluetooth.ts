@@ -1,8 +1,8 @@
-import type { BleTransport, CharacteristicRef } from "../index.ts";
+import type { BleTransport, CharacteristicRef } from '../index.ts';
 
 export const DEFAULT_SERVICES = [
-  "00010001-574f-4f20-5370-6865726f2121",
-  "00020001-574f-4f20-5370-6865726f2121",
+  '00010001-574f-4f20-5370-6865726f2121',
+  '00020001-574f-4f20-5370-6865726f2121',
 ];
 
 export function parseServiceUuids(text: string): string[] {
@@ -15,12 +15,12 @@ export function parseServiceUuids(text: string): string[] {
     ),
   ];
   if (!services.length) {
-    throw new Error("Enter the actual containing service UUIDs before choosing a droid.");
+    throw new Error('Enter the actual containing service UUIDs before choosing a droid.');
   }
   if (
     services.some((s) => !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(s))
   ) {
-    throw new Error("Each service must be a full 128-bit UUID.");
+    throw new Error('Each service must be a full 128-bit UUID.');
   }
   return services;
 }
@@ -43,12 +43,12 @@ export class BrowserBleTransport implements BleTransport {
   }
 
   get droid(): { id: string; name: string } {
-    return { id: this.device.id, name: this.device.name || "Unnamed Bluetooth droid" };
+    return { id: this.device.id, name: this.device.name || 'Unnamed Bluetooth droid' };
   }
 
   private static async knownDevices(): Promise<BluetoothDevice[]> {
     if (!globalThis.isSecureContext || !navigator.bluetooth) {
-      throw new Error("Use Chrome with Web Bluetooth on HTTPS or localhost.");
+      throw new Error('Use Chrome with Web Bluetooth on HTTPS or localhost.');
     }
     // Chrome configurations without getDevices can still retain a device the user
     // explicitly selected during this page session. GATT enforces its permission.
@@ -60,29 +60,29 @@ export class BrowserBleTransport implements BleTransport {
   static async authorizedDroids(): Promise<Array<{ id: string; name: string }>> {
     return (await this.knownDevices()).map((device) => ({
       id: device.id,
-      name: device.name || "Unnamed Bluetooth droid",
+      name: device.name || 'Unnamed Bluetooth droid',
     }));
   }
   static async reconnect(id: string, onDisconnect: () => void): Promise<BrowserBleTransport> {
     const device = (await this.knownDevices()).find((device) => device.id === id);
     if (!device) {
       throw new Error(
-        "This droid is no longer authorized. Use Choose droid to grant access again.",
+        'This droid is no longer authorized. Use Choose droid to grant access again.',
       );
     }
     return this.attach(device, onDisconnect);
   }
   private static attach(device: BluetoothDevice, onDisconnect: () => void): BrowserBleTransport {
-    device.addEventListener("gattserverdisconnected", onDisconnect);
+    device.addEventListener('gattserverdisconnected', onDisconnect);
     const transport = new BrowserBleTransport(device);
     transport.cleanups.add(() =>
-      device.removeEventListener("gattserverdisconnected", onDisconnect),
+      device.removeEventListener('gattserverdisconnected', onDisconnect),
     );
     return transport;
   }
   static async choose(services: string[], onDisconnect: () => void): Promise<BrowserBleTransport> {
     if (!globalThis.isSecureContext || !navigator.bluetooth) {
-      throw new Error("Use Chrome with Web Bluetooth on HTTPS or localhost.");
+      throw new Error('Use Chrome with Web Bluetooth on HTTPS or localhost.');
     }
     const device = await navigator.bluetooth.requestDevice({
       acceptAllDevices: true,
@@ -95,7 +95,7 @@ export class BrowserBleTransport implements BleTransport {
     const generation = this.generation;
     const guard = () => {
       if (this.disposed || generation !== this.generation) {
-        throw new Error("Operation canceled by emergency STOP or disconnect.");
+        throw new Error('Operation canceled by emergency STOP or disconnect.');
       }
     };
     const next = this.tail.then(() => {
@@ -120,7 +120,7 @@ export class BrowserBleTransport implements BleTransport {
         server?.disconnect();
         this.device.gatt?.disconnect();
       }
-      throw new Error("Bluetooth discovery canceled by disconnect.");
+      throw new Error('Bluetooth discovery canceled by disconnect.');
     }
   }
   async discover(): Promise<CharacteristicRef[]> {
@@ -128,7 +128,7 @@ export class BrowserBleTransport implements BleTransport {
     return this.serial(async () => {
       this.guardDiscovery(generation);
       const pending = this.device.gatt?.connect();
-      if (!pending) throw new Error("No GATT server.");
+      if (!pending) throw new Error('No GATT server.');
       this.connecting.add(pending);
       let server: BluetoothRemoteGATTServer;
       try {
@@ -198,7 +198,7 @@ export class BrowserBleTransport implements BleTransport {
       const cleanup = () => {
         if (!active) return false;
         active = false;
-        characteristic.removeEventListener("characteristicvaluechanged", listener);
+        characteristic.removeEventListener('characteristicvaluechanged', listener);
         this.cleanups.delete(cleanup);
         subscribers.delete(cleanup);
         if (!subscribers.size) this.subscriptions.delete(characteristic);
@@ -211,7 +211,7 @@ export class BrowserBleTransport implements BleTransport {
           }
         }).catch(() => {});
       };
-      characteristic.addEventListener("characteristicvaluechanged", listener);
+      characteristic.addEventListener('characteristicvaluechanged', listener);
       subscribers.add(cleanup);
       // Cleanup exists before native startup yields, so disconnect can remove the
       // listener while startNotifications is still pending.

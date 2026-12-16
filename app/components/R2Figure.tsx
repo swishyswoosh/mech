@@ -1,9 +1,8 @@
-import { useColors, useThemedStyles } from "../theme/useColors.ts";
-import type { Palette } from "../theme/appearance.ts";
-import React from "react";
-import { View, Pressable, StyleSheet } from "react-native";
-import Svg, { G, Path, Circle, Rect, Ellipse, Line } from "react-native-svg";
-import { HudText } from "../theme/Theme.tsx";
+import { useColors, useThemedStyles } from '../theme/useColors.ts';
+import type { Palette } from '../theme/appearance.ts';
+import { View, Pressable, StyleSheet } from 'react-native';
+import Svg, { G, Path, Circle, Rect, Ellipse, Line } from 'react-native-svg';
+import { HudText } from '../theme/Theme.tsx';
 export function R2Figure({
   size = 300,
   compact = false,
@@ -21,15 +20,14 @@ export function R2Figure({
   onStance?: () => void;
   observedAngle?: number;
   lights?: Array<number | undefined>;
-  stance?: "two" | "three" | "waddle";
+  stance?: 'two' | 'three' | 'waddle';
 }) {
   const colors = useColors();
-  const s = useThemedStyles(make_s);
+  const s = useThemedStyles(makeStyles);
 
   const front =
-    lights.slice(0, 3).length === 3 &&
-    lights.slice(0, 3).every((v) => v !== undefined)
-      ? `rgb(${lights.slice(0, 3).join(",")})`
+    lights.slice(0, 3).length === 3 && lights.slice(0, 3).every((v) => v !== undefined)
+      ? `rgb(${lights.slice(0, 3).join(',')})`
       : colors.primary;
   const logic = lights[3] === undefined ? 0.6 : lights[3] / 255;
   const holo = lights[7] === undefined ? 0.6 : lights[7] / 255;
@@ -39,23 +37,11 @@ export function R2Figure({
       style={{
         width: size + (interactive ? 96 : 0),
         height: size * 1.24,
-        alignSelf: "center",
+        alignSelf: 'center',
       }}
     >
-      <Svg
-        width={size}
-        height="100%"
-        viewBox="150 90 390 485"
-        aria-hidden={true}
-      >
-        <Ellipse
-          cx={340}
-          cy={548}
-          rx={155}
-          ry={21}
-          fill={colors.tint}
-          stroke={colors.line2}
-        />
+      <Svg width={size} height="100%" viewBox="150 90 390 485" aria-hidden={true}>
+        <Ellipse cx={340} cy={548} rx={155} ry={21} fill={colors.tint} stroke={colors.line2} />
         <Path d="M185 543L260 210H420L495 543" fill={colors.tintSoft} />
 
         <G
@@ -77,7 +63,7 @@ export function R2Figure({
 
           <Path
             d="M322 456 h36 l4 14 l14 46 l-12 18 h-44 l-12 -18 l14 -46 z"
-            opacity={stance === "two" ? 0.12 : 1}
+            opacity={stance === 'two' ? 0.12 : 1}
           />
 
           <Path d="M230 228 q0 -122 110 -122 q110 0 110 122 z" />
@@ -109,10 +95,7 @@ export function R2Figure({
           </G>
 
           <Path d="M210 290 v138 M470 290 v138" strokeOpacity=".6" />
-          <Path
-            d="M212 440 q-6 30 0 60 M468 440 q6 30 0 60"
-            strokeOpacity=".6"
-          />
+          <Path d="M212 440 q-6 30 0 60 M468 440 q6 30 0 60" strokeOpacity=".6" />
 
           <Rect x="241" y="250" width="22" height="170" rx="2" />
           <Path d="M243 322 h18 M243 330 h18" strokeWidth="2" />
@@ -125,40 +108,12 @@ export function R2Figure({
         <Circle cx="332" cy="150" r="5" fill="none" stroke={colors.primary} />
 
         <G stroke={colors.primaryHi} strokeWidth="2.5">
-          <Rect
-            x="297"
-            y="240"
-            width="78"
-            height="9"
-            rx="2"
-            fill="none"
-          />
-          <Rect
-            x="297"
-            y="260"
-            width="78"
-            height="9"
-            rx="2"
-            fill="none"
-          />
-          <Rect
-            x="297"
-            y="280"
-            width="78"
-            height="9"
-            rx="2"
-            fill="none"
-          />
+          <Rect x="297" y="240" width="78" height="9" rx="2" fill="none" />
+          <Rect x="297" y="260" width="78" height="9" rx="2" fill="none" />
+          <Rect x="297" y="280" width="78" height="9" rx="2" fill="none" />
         </G>
         <G fill="none" stroke={colors.primaryHi} strokeWidth="3">
-          <Rect
-            x="306"
-            y="355"
-            width="68"
-            height="66"
-            rx="4"
-            fill="none"
-          />
+          <Rect x="306" y="355" width="68" height="66" rx="4" fill="none" />
           <Circle cx="340" cy="388" r="24" />
           <Path d="M316 388 h48 M340 364 v48" />
           <Circle cx="340" cy="388" r="6" />
@@ -169,7 +124,7 @@ export function R2Figure({
           pointerEvents="none"
           width={size + 96}
           height={size * 1.24}
-          style={{ position: "absolute", top: 0, left: 0 }}
+          style={{ position: 'absolute', top: 0, left: 0 }}
           aria-hidden={true}
         >
           {[0, 1, 2].map((i) => (
@@ -191,22 +146,22 @@ export function R2Figure({
       )}
       {[
         {
-          label: "DOME",
-          name: "Dome controls",
+          label: 'DOME',
+          name: 'Dome controls',
           run: onDome,
-          top: "0%",
+          top: '0%',
         },
         {
-          label: "LIGHTS",
-          name: "Dome lights",
+          label: 'LIGHTS',
+          name: 'Dome lights',
           run: onLights,
-          top: "33.333%",
+          top: '33.333%',
         },
         {
-          label: "STANCE",
-          name: "Stance controls",
+          label: 'STANCE',
+          name: 'Stance controls',
           run: onStance,
-          top: "66.666%",
+          top: '66.666%',
         },
       ].map(
         (item) =>
@@ -218,17 +173,17 @@ export function R2Figure({
               onPress={item.run}
               style={[
                 s.hit,
-                compact && {minHeight:44},
+                compact && { minHeight: 44 },
                 {
                   top: item.top as `${number}%`,
-                  height: "33.333%",
-                  left: item.label === "LIGHTS" ? size + 8 : 0,
-                  width: item.label === "LIGHTS" ? 88 : "100%",
+                  height: '33.333%',
+                  left: item.label === 'LIGHTS' ? size + 8 : 0,
+                  width: item.label === 'LIGHTS' ? 88 : '100%',
                 },
               ]}
             >
-              <View style={[s.callout, compact && {minHeight:44,padding:4}]}>
-                <HudText kind="heading" style={[s.marker, compact && {fontSize:11}]}>
+              <View style={[s.callout, compact && { minHeight: 44, padding: 4 }]}>
+                <HudText kind="heading" style={[s.marker, compact && { fontSize: 11 }]}>
                   {item.label}
                 </HudText>
               </View>
@@ -238,27 +193,27 @@ export function R2Figure({
     </View>
   );
 }
-const make_s = (colors: Palette) => {
+const makeStyles = (colors: Palette) => {
   return StyleSheet.create({
-  hit: {
-    position: "absolute",
-    minHeight: 56,
-    justifyContent: "center",
-    alignItems: "flex-end",
-    borderRadius: 8,
-  },
-  callout: {
-    width: 88,
-    minHeight: 56,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.panel,
-    borderColor: colors.line2,
-    borderWidth: 1,
-    borderRadius: 8,
-    padding: 8,
-    gap: 2,
-  },
-  marker: { color: colors.primaryHi, fontSize: 14, letterSpacing: 1 },
-});
+    hit: {
+      position: 'absolute',
+      minHeight: 56,
+      justifyContent: 'center',
+      alignItems: 'flex-end',
+      borderRadius: 8,
+    },
+    callout: {
+      width: 88,
+      minHeight: 56,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.panel,
+      borderColor: colors.line2,
+      borderWidth: 1,
+      borderRadius: 8,
+      padding: 8,
+      gap: 2,
+    },
+    marker: { color: colors.primaryHi, fontSize: 14, letterSpacing: 1 },
+  });
 };

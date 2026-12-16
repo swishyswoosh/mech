@@ -1,11 +1,36 @@
-plugins { id 'groovy' }
-repositories { google(); mavenCentral() }
-dependencies {
- implementation localGroovy()
- implementation gradleApi()
- implementation 'com.android.tools.build:gradle:9.5.2'
- testImplementation 'junit:junit:4.13.2'
+plugins {
+  id 'groovy'
 }
-test { useJUnit() }
+repositories {
+  google()
+  mavenCentral()
+}
+dependencies {
+  implementation localGroovy()
+  implementation gradleApi()
+  implementation 'com.android.tools.build:gradle:9.5.2'
+  testImplementation 'junit:junit:4.13.2'
+}
+test {
+  useJUnit()
+}
 
 sourceSets.test.groovy.srcDirs = ['../../test/android/buildsrc']
+
+configurations {
+  kotlinFormatter
+}
+dependencies {
+  kotlinFormatter 'com.facebook:ktfmt:0.64'
+}
+['formatKotlin': false, 'checkKotlinFormat': true].each { taskName, checkOnly ->
+  tasks.register(taskName, JavaExec) {
+    classpath = configurations.kotlinFormatter
+    mainClass = 'com.facebook.ktfmt.cli.Main'
+    def sources = fileTree('../app/src') { include '**/*.kt' }
+    inputs.files(sources)
+    args '--google-style'
+    if (checkOnly) args '--dry-run', '--set-exit-if-changed'
+    args sources.files.collect { it.absolutePath }.sort()
+  }
+}

@@ -1,11 +1,11 @@
-import React, { useEffect, useRef, useState } from "react";
-import { View } from "react-native";
-import type { ControllerSession } from "../session/ControllerSession.ts";
-import { Field } from "../library/Fields.tsx";
-import { HudButton } from "../components/Hud.tsx";
-import { HudText } from "../theme/Theme.tsx";
-import { readOptionalPreference } from "../library/optionalPreference.ts";
-import { usePreferenceRevision } from "../session/hooks.ts";
+import { useEffect, useRef, useState } from 'react';
+import { View } from 'react-native';
+import type { ControllerSession } from '../session/ControllerSession.ts';
+import { LibraryField } from '../library/Fields.tsx';
+import { HudButton } from '../components/Hud.tsx';
+import { HudText } from '../theme/Theme.tsx';
+import { readOptionalPreference } from '../library/optionalPreference.ts';
+import { usePreferenceRevision } from '../session/hooks.ts';
 
 /** Friendly names are display preferences; BLE identity and connection stay unchanged. */
 export function DroidName({
@@ -18,26 +18,20 @@ export function DroidName({
   defaultName: string;
 }) {
   const preferenceKey = `droidName.v1.${encodeURIComponent(identity)}`;
-  const [initial] = useState(() =>
-    readOptionalPreference(session, preferenceKey, "droid name"),
-  );
+  const [initial] = useState(() => readOptionalPreference(session, preferenceKey, 'droid name'));
   const [saved, setSaved] = useState(initial.value);
-  const [draft, setDraft] = useState(saved ?? "");
+  const [draft, setDraft] = useState(saved ?? '');
   const [editing, setEditing] = useState(saved === null);
-  const [error, setError] = useState(initial.error ?? "");
+  const [error, setError] = useState(initial.error ?? '');
   const [saving, setSaving] = useState(false);
   const pending = useRef(false);
   const latestDraft = useRef(draft);
   latestDraft.current = draft;
   const preferenceRevision = usePreferenceRevision(session);
   useEffect(() => {
-    const current = readOptionalPreference(
-      session,
-      preferenceKey,
-      "droid name",
-    );
+    const current = readOptionalPreference(session, preferenceKey, 'droid name');
     setSaved(current.value);
-    setError(current.error ?? "");
+    setError(current.error ?? '');
   }, [session, preferenceKey, preferenceRevision]);
   const save = async () => {
     if (pending.current) return;
@@ -46,17 +40,13 @@ export function DroidName({
     const name = draft.trim();
     try {
       await session.savePreference(preferenceKey, name);
-      const current = readOptionalPreference(
-        session,
-        preferenceKey,
-        "droid name",
-      );
+      const current = readOptionalPreference(session, preferenceKey, 'droid name');
       setSaved(current.value);
       if (latestDraft.current === draft) {
         setDraft(name);
         setEditing(false);
       }
-      setError(current.error ?? "");
+      setError(current.error ?? '');
     } catch (e) {
       setError(String(e));
     } finally {
@@ -65,14 +55,20 @@ export function DroidName({
     }
   };
   return (
-    <View style={{ alignSelf: "center", width: "100%", maxWidth: 360, gap: 4, paddingBottom: editing ? 16 : 0 }}>
+    <View
+      style={{
+        alignSelf: 'center',
+        width: '100%',
+        maxWidth: 360,
+        gap: 4,
+        paddingBottom: editing ? 16 : 0,
+      }}
+    >
       {editing ? (
         <>
-          <View
-            style={{ flexDirection: "row", alignItems: "flex-end", gap: 6 }}
-          >
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6 }}>
             <View style={{ flex: 1 }}>
-              <Field
+              <LibraryField
                 id="droid-friendly-name"
                 label="Droid name"
                 hideLabel
@@ -101,9 +97,9 @@ export function DroidName({
       ) : (
         <View
           style={{
-            flexDirection: "row",
-            justifyContent: "center",
-            alignItems: "center",
+            flexDirection: 'row',
+            justifyContent: 'center',
+            alignItems: 'center',
             gap: 8,
           }}
         >
@@ -113,7 +109,7 @@ export function DroidName({
           <HudButton
             label="Rename"
             onPress={() => {
-              setDraft(saved ?? "");
+              setDraft(saved ?? '');
               setEditing(true);
             }}
             style={{ minHeight: 32, paddingHorizontal: 8, paddingVertical: 4 }}

@@ -1,14 +1,14 @@
-import { useColors } from "../theme/useColors.ts";
-import { Icon } from "../components/Icon.tsx";
-import { R2Figure } from "../components/R2Figure.tsx";
-import React, { useEffect, useState } from "react";
-import { View, Pressable, useWindowDimensions, Platform } from "react-native";
-import type { ControllerSession } from "../session/ControllerSession.ts";
-import type { SessionSnapshot } from "../session/types.ts";
-import { HudText } from "../theme/Theme.tsx";
-import { HudButton } from "../components/Hud.tsx";
-import { Radar, HyperspaceStreaks } from "../components/Space.tsx";
-import {readOptionalPreference} from '../library/optionalPreference.ts';
+import { useColors } from '../theme/useColors.ts';
+import { Icon } from '../components/Icon.tsx';
+import { R2Figure } from '../components/R2Figure.tsx';
+import { useEffect, useState } from 'react';
+import { View, Pressable, useWindowDimensions, Platform } from 'react-native';
+import type { ControllerSession } from '../session/ControllerSession.ts';
+import type { SessionSnapshot } from '../session/types.ts';
+import { HudText } from '../theme/Theme.tsx';
+import { HudButton } from '../components/Hud.tsx';
+import { Radar, HyperspaceStreaks } from '../components/Space.tsx';
+import { readOptionalPreference } from '../library/optionalPreference.ts';
 export function Launch({
   session,
   snapshot,
@@ -26,30 +26,40 @@ export function Launch({
   const [busy, setBusy] = useState(false);
   const [sleeping, setSleeping] = useState(false);
   const { width, height } = useWindowDimensions();
-  const low = Platform.OS === "android" && height < 600;
+  const low = Platform.OS === 'android' && height < 600;
   const stacked = width < 700 && !low;
   const radarSize = low ? Math.max(160, Math.min(210, height - 150)) : 250;
-  const connected = ["ready", "paused", "stopping", "failed", "sleep-requested"].includes(snapshot.state) && !!snapshot.connection.droidId;
-  const waitingForSleep = sleeping || snapshot.state === "sleep-requested";
-  const connecting = snapshot.safety.state === "connecting" || busy || waitingForSleep;
-  const returnLabel = connected ? "Return to controls" : "Explore controls";
+  const connected =
+    ['ready', 'paused', 'stopping', 'failed', 'sleep-requested'].includes(snapshot.state) &&
+    !!snapshot.connection.droidId;
+  const waitingForSleep = sleeping || snapshot.state === 'sleep-requested';
+  const connecting = snapshot.safety.state === 'connecting' || busy || waitingForSleep;
+  const returnLabel = connected ? 'Return to controls' : 'Explore controls';
   const connectedId = connected ? snapshot.connection.droidId : undefined;
-  const visibleDroids = connectedId && !droids.some(droid => droid.id === connectedId)
-    ? [{id: connectedId, name: snapshot.connection.droidName || "Connected droid"}, ...droids]
-    : droids;
+  const visibleDroids =
+    connectedId && !droids.some((droid) => droid.id === connectedId)
+      ? [{ id: connectedId, name: snapshot.connection.droidName || 'Connected droid' }, ...droids]
+      : droids;
   // The display name is shared with Home; the advertised BLE identity is unchanged.
   const nameReads = new Map(
-    visibleDroids.map(({id}) => [id, readOptionalPreference(session, `droidName.v1.${encodeURIComponent(id)}`, 'droid name')])
+    visibleDroids.map(({ id }) => [
+      id,
+      readOptionalPreference(session, `droidName.v1.${encodeURIComponent(id)}`, 'droid name'),
+    ]),
   );
-  const nameError = [...nameReads.values()].find(read => read.error)?.error;
+  const nameError = [...nameReads.values()].find((read) => read.error)?.error;
   const friendlyName = (id: string | undefined, fallback: string) =>
     (id && nameReads.get(id)?.value) || fallback;
   const disconnect = async () => {
     if (connecting || !connected || !snapshot.safety.canControl) return;
     setSleeping(true);
-    try { await session.sleep(); }
-    catch (error) { notify(`Disconnect incomplete: ${error instanceof Error ? error.message : String(error)}`); }
-    finally { setSleeping(false); }
+    try {
+      await session.sleep();
+    } catch (error) {
+      notify(`Disconnect incomplete: ${error instanceof Error ? error.message : String(error)}`);
+    } finally {
+      setSleeping(false);
+    }
   };
   useEffect(() => {
     let current = true;
@@ -70,8 +80,8 @@ export function Launch({
     setBusy(true);
     try {
       const services = (
-        session.loadPreference("services") ||
-        "00010001-574f-4f20-5370-6865726f2121,00020001-574f-4f20-5370-6865726f2121"
+        session.loadPreference('services') ||
+        '00010001-574f-4f20-5370-6865726f2121,00020001-574f-4f20-5370-6865726f2121'
       )
         .split(/[\s,]+/)
         .filter(Boolean);
@@ -87,9 +97,9 @@ export function Launch({
     <View
       nativeID="launch-screen"
       style={{
-        width: "100%",
+        width: '100%',
         maxWidth: 1000,
-        alignSelf: "center",
+        alignSelf: 'center',
         paddingVertical: low ? 4 : 24,
         gap: low ? 8 : 24,
       }}
@@ -98,16 +108,16 @@ export function Launch({
       <HyperspaceStreaks />
       <View
         style={{
-          flexDirection: stacked ? "column" : "row",
+          flexDirection: stacked ? 'column' : 'row',
           gap: low ? 16 : 40,
-          alignItems: "center",
-          justifyContent: "center",
+          alignItems: 'center',
+          justifyContent: 'center',
         }}
       >
         <View
           style={{
             flex: stacked ? undefined : 1,
-            alignItems: "center",
+            alignItems: 'center',
             gap: low ? 6 : 16,
           }}
         >
@@ -115,14 +125,24 @@ export function Launch({
             style={{
               width: low ? radarSize : 280,
               height: low ? radarSize : 280,
-              alignItems: "center",
-              justifyContent: "center",
+              alignItems: 'center',
+              justifyContent: 'center',
             }}
           >
             <Radar size={radarSize} />
-            <View style={{ position: "absolute", alignSelf: "center" }}>
+            <View style={{ position: 'absolute', alignSelf: 'center' }}>
               <HudButton
-                label={waitingForSleep ? "Sleeping…" : connecting ? "Please wait…" : connected ? "Switch droid" : session.mode === "remote" ? "Connect" : "Find"}
+                label={
+                  waitingForSleep
+                    ? 'Sleeping…'
+                    : connecting
+                      ? 'Please wait…'
+                      : connected
+                        ? 'Switch droid'
+                        : session.mode === 'remote'
+                          ? 'Connect'
+                          : 'Find'
+                }
                 icon="bluetooth"
                 primary
                 disabled={connecting}
@@ -131,15 +151,19 @@ export function Launch({
             </View>
           </View>
           <HudText kind="mono" muted style={{ fontSize: 11, letterSpacing: 2 }}>
-            {waitingForSleep ? "COMLINK · SLEEP REQUESTED" : connecting
-              ? "COMLINK · SCANNING FOR DROIDS"
-              : connected ? "COMLINK · CONNECTED" : "COMLINK · READY TO CONNECT"}
+            {waitingForSleep
+              ? 'COMLINK · SLEEP REQUESTED'
+              : connecting
+                ? 'COMLINK · SCANNING FOR DROIDS'
+                : connected
+                  ? 'COMLINK · CONNECTED'
+                  : 'COMLINK · READY TO CONNECT'}
           </HudText>
         </View>
         <View
           style={{
             flex: stacked ? undefined : 1,
-            width: stacked ? "100%" : undefined,
+            width: stacked ? '100%' : undefined,
             gap: low ? 6 : 14,
             maxWidth: 460,
           }}
@@ -152,15 +176,15 @@ export function Launch({
             Saved droids
           </HudText>
           {visibleDroids.map((droid) => {
-            const hardwareName = droid.name.replace(/ \(Desktop Bluetooth\)$/, "");
+            const hardwareName = droid.name.replace(/ \(Desktop Bluetooth\)$/, '');
             const name = friendlyName(droid.id, hardwareName);
             const isConnected = connected && droid.id === connectedId;
             return (
               <View
                 key={droid.id}
                 style={{
-                  flexDirection: "row",
-                  alignItems: "center",
+                  flexDirection: 'row',
+                  alignItems: 'center',
                   borderWidth: 1,
                   borderColor: colors.line2,
                   borderRadius: 10,
@@ -171,7 +195,11 @@ export function Launch({
               >
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={isConnected ? `Connected to ${name}` : `${connected ? "Switch to" : "Connect"} ${name}`}
+                  accessibilityLabel={
+                    isConnected
+                      ? `Connected to ${name}`
+                      : `${connected ? 'Switch to' : 'Connect'} ${name}`
+                  }
                   accessibilityState={{ disabled: connecting || isConnected }}
                   disabled={connecting || isConnected}
                   onPress={() => void connect(droid.id)}
@@ -179,8 +207,8 @@ export function Launch({
                     flex: 1,
                     minHeight: low ? 60 : 80,
                     padding: 12,
-                    flexDirection: "row",
-                    alignItems: "center",
+                    flexDirection: 'row',
+                    alignItems: 'center',
                     gap: 12,
                     borderRadius: 10,
                     opacity: pressed ? 0.7 : 1,
@@ -192,10 +220,14 @@ export function Launch({
                       {name}
                     </HudText>
                     <HudText kind="mono" muted style={{ fontSize: 10 }}>
-                      {name !== hardwareName ? `${hardwareName} · ` : ""}
-                      {session.mode === "remote" ? "LOCAL SERVICE" : droid.id.startsWith("desktop:")
-                        ? "DESKTOP BLUETOOTH"
-                        : Platform.OS === "android" ? "SAVED COMLINK · ANDROID" : "SAVED COMLINK · CHROME"}
+                      {name !== hardwareName ? `${hardwareName} · ` : ''}
+                      {session.mode === 'remote'
+                        ? 'LOCAL SERVICE'
+                        : droid.id.startsWith('desktop:')
+                          ? 'DESKTOP BLUETOOTH'
+                          : Platform.OS === 'android'
+                            ? 'SAVED COMLINK · ANDROID'
+                            : 'SAVED COMLINK · CHROME'}
                     </HudText>
                   </View>
                   {!isConnected && <Icon name="chevron" size={18} />}
@@ -207,17 +239,25 @@ export function Launch({
                     compact
                     disabled={connecting || !snapshot.safety.canControl}
                     onPress={() => void disconnect()}
-                    style={{width: 44, minHeight: 44, flexShrink: 0}}
+                    style={{ width: 44, minHeight: 44, flexShrink: 0 }}
                   />
                 )}
               </View>
             );
           })}
           {!visibleDroids.length && (
-            <HudText muted>{session.mode === "remote" ? "No enrolled droids available." : "No saved droids yet. Use Find to add one."}</HudText>
+            <HudText muted>
+              {session.mode === 'remote'
+                ? 'No enrolled droids available.'
+                : 'No saved droids yet. Use Find to add one.'}
+            </HudText>
           )}
-          {low && <View style={{alignSelf:"flex-start"}}><HudButton label={returnLabel} icon="home" onPress={onExplore} /></View>}
-          {snapshot.state === "failed" && (
+          {low && (
+            <View style={{ alignSelf: 'flex-start' }}>
+              <HudButton label={returnLabel} icon="home" onPress={onExplore} />
+            </View>
+          )}
+          {snapshot.state === 'failed' && (
             <HudText
               accessibilityLiveRegion="polite"
               style={{ color: colors.danger, lineHeight: 22 }}
@@ -227,9 +267,11 @@ export function Launch({
           )}
         </View>
       </View>
-      {!low && <View style={{ alignSelf: "center" }}>
-        <HudButton label={returnLabel} icon="home" onPress={onExplore} />
-      </View>}
+      {!low && (
+        <View style={{ alignSelf: 'center' }}>
+          <HudButton label={returnLabel} icon="home" onPress={onExplore} />
+        </View>
+      )}
     </View>
   );
 }

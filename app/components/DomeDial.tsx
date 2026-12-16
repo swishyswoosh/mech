@@ -1,11 +1,11 @@
-import { useColors } from "../theme/useColors.ts";
+import { useColors } from '../theme/useColors.ts';
 import { DomeSlider } from './DomeSlider.tsx';
 import { formatDomeDegrees } from '../cockpit/domeReading.ts';
-import { domePointerAngle } from "../cockpit/DomeTargets.ts";
-import React, { useEffect, useRef, useState } from "react";
-import { View, Platform } from "react-native";
-import Svg, { Circle, Line, Path, G, Rect, Text as SvgText } from "react-native-svg";
-import { DomeGesture } from "../cockpit/controlModels.ts";
+import { domePointerAngle } from '../cockpit/DomeTargets.ts';
+import React, { useEffect, useRef, useState } from 'react';
+import { View, Platform } from 'react-native';
+import Svg, { Circle, Line, Path, G, Rect, Text as SvgText } from 'react-native-svg';
+import { DomeGesture } from '../cockpit/controlModels.ts';
 type Props = {
   target: number;
   size?: number;
@@ -38,17 +38,19 @@ export function DomeDial({
     try {
       if (pointer !== undefined && element.current?.hasPointerCapture(pointer))
         element.current.releasePointerCapture(pointer);
-    } catch {}
+    } catch {
+      // The pointer may already be inactive; local gesture cancellation is complete.
+    }
   };
   useEffect(() => registerCancel(cancel), [registerCancel]);
   useEffect(() => {
     if (!enabled) cancel();
   }, [enabled]);
   useEffect(() => {
-    if (Platform.OS !== "web") return;
-    window.addEventListener("blur", cancel);
+    if (Platform.OS !== 'web') return;
+    window.addEventListener('blur', cancel);
     return () => {
-      window.removeEventListener("blur", cancel);
+      window.removeEventListener('blur', cancel);
       cancel();
     };
   }, []);
@@ -56,20 +58,13 @@ export function DomeDial({
     x: 100 + Math.sin((angle * Math.PI) / 180) * r,
     y: 100 - Math.cos((angle * Math.PI) / 180) * r,
   });
-  const t = xy(target, 79),
-    o = observed === undefined ? undefined : xy(observed, 79);
-  const signed = (n: number) => `${n > 0 ? "+" : ""}${Math.round(n)}°`;
+  const t = xy(target, 79);
+  const o = observed === undefined ? undefined : xy(observed, 79);
+  const signed = (n: number) => `${n > 0 ? '+' : ''}${Math.round(n)}°`;
   const end = t;
   const art = (
     <Svg viewBox="0 0 200 200" width={size} height={size}>
-      <Circle
-        cx={100}
-        cy={100}
-        r={90}
-        stroke={colors.line}
-        fill={colors.panel}
-        fillOpacity={0.8}
-      />
+      <Circle cx={100} cy={100} r={90} stroke={colors.line} fill={colors.panel} fillOpacity={0.8} />
       <Circle
         cx={100}
         cy={100}
@@ -81,8 +76,8 @@ export function DomeDial({
         strokeDasharray="1.6 6.9"
       />
       {Array.from({ length: 4 }, (_, i) => {
-        const a = xy(i * 90, 78),
-          b = xy(i * 90, 89);
+        const a = xy(i * 90, 78);
+        const b = xy(i * 90, 89);
         return (
           <Line
             key={i}
@@ -105,18 +100,57 @@ export function DomeDial({
       />
       {/* Input feedback must not wait for the lower-rate measured-position stream. */}
       <G transform={`rotate(${target} 100 100)`}>
-        <Circle cx={100} cy={100} r={70} fill={colors.panelRaised} stroke={colors.primary} strokeWidth={1.5} />
+        <Circle
+          cx={100}
+          cy={100}
+          r={70}
+          fill={colors.panelRaised}
+          stroke={colors.primary}
+          strokeWidth={1.5}
+        />
         <Circle cx={100} cy={100} r={66} fill="none" stroke={colors.line2} />
-        {Array.from({length:8},(_,i)=>{
-          const a=xy(i*45-15,62),b=xy(i*45+15,62),c=xy(i*45+15,37),d=xy(i*45-15,37);
-          return <Path key={`crown-${i}`} d={`M${a.x} ${a.y} A62 62 0 0 1 ${b.x} ${b.y} L${c.x} ${c.y} A37 37 0 0 0 ${d.x} ${d.y} Z`}
-            fill={colors.primary} fillOpacity={i%2===0?0.3:0.15} stroke={colors.primary} strokeWidth={1.2} />;
+        {Array.from({ length: 8 }, (_, i) => {
+          const a = xy(i * 45 - 15, 62);
+          const b = xy(i * 45 + 15, 62);
+          const c = xy(i * 45 + 15, 37);
+          const d = xy(i * 45 - 15, 37);
+          return (
+            <Path
+              key={`crown-${i}`}
+              d={`M${a.x} ${a.y} A62 62 0 0 1 ${b.x} ${b.y} L${c.x} ${c.y} A37 37 0 0 0 ${d.x} ${d.y} Z`}
+              fill={colors.primary}
+              fillOpacity={i % 2 === 0 ? 0.3 : 0.15}
+              stroke={colors.primary}
+              strokeWidth={1.2}
+            />
+          );
         })}
-        <Circle cx={100} cy={100} r={30} fill={colors.panel} stroke={colors.primary} strokeWidth={1.5} />
+        <Circle
+          cx={100}
+          cy={100}
+          r={30}
+          fill={colors.panel}
+          stroke={colors.primary}
+          strokeWidth={1.5}
+        />
         <Circle cx={100} cy={100} r={25} fill="none" stroke={colors.line2} />
-        <Rect x={91} y={27} width={18} height={17} rx={3} fill={colors.panel} stroke={colors.primaryHi} strokeWidth={1.5} />
+        <Rect
+          x={91}
+          y={27}
+          width={18}
+          height={17}
+          rx={3}
+          fill={colors.panel}
+          stroke={colors.primaryHi}
+          strokeWidth={1.5}
+        />
         <Circle cx={100} cy={35} r={5} fill={colors.primary} stroke={colors.text} strokeWidth={1} />
-        <Path d="M86 26 L86 20 L114 20 L114 26" fill="none" stroke={colors.primaryHi} strokeWidth={1.5} />
+        <Path
+          d="M86 26 L86 20 L114 20 L114 26"
+          fill="none"
+          stroke={colors.primaryHi}
+          strokeWidth={1.5}
+        />
       </G>
       {target !== 0 && (
         <Path
@@ -170,54 +204,44 @@ export function DomeDial({
   );
   const move = (id: number, x: number, y: number, w: number, h: number) => {
     if (!latest.current.enabled) return;
-    const angle = gesture.pointer === id ? domePointerAngle(x,y,w,h) : undefined;
+    const angle = gesture.pointer === id ? domePointerAngle(x, y, w, h) : undefined;
     if (angle !== undefined) latest.current.onTarget(angle);
   };
   const begin = (id: number, x: number, y: number, w: number, h: number) => {
     if (!latest.current.enabled || !gesture.begin(id)) return false;
     const now = Date.now();
-    if (now - lastTap.current < 300) {latest.current.onTarget(0);gesture.cancel();lastTap.current=0;return false;}
-    else move(id, x, y, w, h);
+    if (now - lastTap.current < 300) {
+      latest.current.onTarget(0);
+      gesture.cancel();
+      lastTap.current = 0;
+      return false;
+    } else move(id, x, y, w, h);
     lastTap.current = now;
     return true;
   };
   return (
-    <View style={{ alignItems: "center", width: "100%", gap: 4 }}>
-      {Platform.OS === "web" ? (
+    <View style={{ alignItems: 'center', width: '100%', gap: 4 }}>
+      {Platform.OS === 'web' ? (
         React.createElement(
-          "div",
+          'div',
           {
             ref: element,
-            role: "group",
-            "aria-label": `Dome dial; target ${signed(target)}, observed ${observed === undefined ? "unavailable" : formatDomeDegrees(observed)}; drag around ring, double tap to center`,
+            role: 'group',
+            'aria-label': `Dome dial; target ${signed(target)}, observed ${observed === undefined ? 'unavailable' : formatDomeDegrees(observed)}; drag around ring, double tap to center`,
             style: {
               width: size,
               height: size,
-              touchAction: "none",
+              touchAction: 'none',
               opacity: enabled ? 1 : 0.5,
             },
             onPointerDown: (e: React.PointerEvent<HTMLDivElement>) => {
               const r = e.currentTarget.getBoundingClientRect();
-              if (
-                begin(
-                  e.pointerId,
-                  e.clientX - r.left,
-                  e.clientY - r.top,
-                  r.width,
-                  r.height,
-                )
-              )
+              if (begin(e.pointerId, e.clientX - r.left, e.clientY - r.top, r.width, r.height))
                 e.currentTarget.setPointerCapture(e.pointerId);
             },
             onPointerMove: (e: React.PointerEvent<HTMLDivElement>) => {
               const r = e.currentTarget.getBoundingClientRect();
-              move(
-                e.pointerId,
-                e.clientX - r.left,
-                e.clientY - r.top,
-                r.width,
-                r.height,
-              );
+              move(e.pointerId, e.clientX - r.left, e.clientY - r.top, r.width, r.height);
             },
             onPointerUp: (e: React.PointerEvent<HTMLDivElement>) => {
               if (gesture.pointer === e.pointerId) gesture.cancel();
@@ -257,7 +281,12 @@ export function DomeDial({
       )}
       {showFineControls && (
         <View style={{ width: size }}>
-          <DomeSlider target={target} enabled={enabled} onTarget={onTarget} registerCancel={registerCancel}/>
+          <DomeSlider
+            target={target}
+            enabled={enabled}
+            onTarget={onTarget}
+            registerCancel={registerCancel}
+          />
         </View>
       )}
     </View>

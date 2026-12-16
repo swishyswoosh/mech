@@ -18,23 +18,26 @@ export function planDroidPath(input: PathDraft) {
   let endMs = 0;
   const segments = geometry.map((segment, index) => {
     const startMs = endMs;
-    endMs += segment.length / draft.speedPercent * 1000;
+    endMs += (segment.length / draft.speedPercent) * 1000;
     const previous = index ? geometry[index - 1].heading : segment.heading;
-    const turn = Math.abs((segment.heading - previous + 540) % 360 - 180);
+    const turn = Math.abs(((segment.heading - previous + 540) % 360) - 180);
     // Bends use 37.5% of straight-line speed within the user's cap;
     // drawing units have no verified physical distance scale.
     return {
       ...segment,
       speed: Math.max(1, Math.round(segment.speed * (turn > 15 ? 0.375 : 1))),
       startMs,
-      endMs
+      endMs,
     };
   });
-  if (endMs > 60000) throw Error('A droid route must finish within 60 seconds. Shorten the route or increase its speed.');
+  if (endMs > 60000)
+    throw Error(
+      'A droid route must finish within 60 seconds. Shorten the route or increase its speed.',
+    );
   return {
     draft,
     segments,
-    durationMs: endMs
+    durationMs: endMs,
   };
 }
 type Clock = {
@@ -42,8 +45,10 @@ type Clock = {
   wait: (ms: number) => Promise<void>;
   isReady: () => boolean;
 };
-/** Foreground drive stream, using the droid's heading controller. Encoders are
- * checked only for progress; their undocumented scale is never called metres. */
+/**
+ * Foreground drive stream using the droid's heading controller. Encoder counts
+ * indicate progress; their conversion to physical distance is unknown.
+ */
 export class DroidPathRunner {
   private generation = 0;
   private active = false;
@@ -56,22 +61,26 @@ export class DroidPathRunner {
   snapshot: DroidPathState = {
     status: 'idle',
     progress: 0,
-    segment: 0
+    segment: 0,
   };
-  constructor(port: AutomationPort, changed: (state: DroidPathState) => void = () => {}, clock?: Partial<Clock>) {
+  constructor(
+    port: AutomationPort,
+    changed: (state: DroidPathState) => void = () => {},
+    clock?: Partial<Clock>,
+  ) {
     this.port = port;
     this.changed = changed;
     this.clock = {
       now: () => performance.now(),
-      wait: ms => new Promise(r => setTimeout(r, ms)),
+      wait: (ms) => new Promise((r) => setTimeout(r, ms)),
       isReady: () => true,
-      ...clock
+      ...clock,
     };
   }
   private publish(next: Partial<DroidPathState>) {
     this.snapshot = {
       ...this.snapshot,
-      ...next
+      ...next,
     };
     this.changed(this.snapshot);
   }
@@ -81,14 +90,14 @@ export class DroidPathRunner {
         ++this.generation;
         // Source revocation invalidates a queued Resume immediately. Pause's
         // own STOP callback retains the route until a fresh explicit action.
-        if (sendStop) this.publish({status: 'cancelled'});
+        if (sendStop) this.publish({ status: 'cancelled' });
       }
       return;
     }
     this.active = false;
     ++this.generation;
     this.publish({
-      status: pause ? 'paused' : 'cancelled'
+      status: pause ? 'paused' : 'cancelled',
     });
     if (sendStop) {
       const work = this.port.stop();
@@ -98,7 +107,7 @@ export class DroidPathRunner {
       } catch (error) {
         this.publish({
           status: 'failed',
-          error: String(error)
+          error: String(error),
         });
         throw error;
       } finally {
@@ -132,17 +141,23 @@ export class DroidPathRunner {
     this.publish({
       status: 'preparing',
       error: undefined,
-      progress: this.elapsed / plan.durationMs
+      progress: this.elapsed / plan.durationMs,
     });
     let leaseError: unknown;
-    const lease = new SchedulerSourceLease(this.port, 'drawn-path', valid, error => {
-      leaseError = error;
-      void this.port.stop().catch(() => {});
-    }, {
-      externalPulse: true,
-      drive: true
-    });
-    const unsubscribe = this.port.subscribeEvents?.(event => {
+    const lease = new SchedulerSourceLease(
+      this.port,
+      'drawn-path',
+      valid,
+      (error) => {
+        leaseError = error;
+        void this.port.stop().catch(() => {});
+      },
+      {
+        externalPulse: true,
+        drive: true,
+      },
+    );
+    const unsubscribe = this.port.subscribeEvents?.((event) => {
       if (event.type === 'connection' && event.state !== 'ready') void this.cancel(false);
     });
     const check = () => {
@@ -154,9 +169,12 @@ export class DroidPathRunner {
       check();
       let timer: ReturnType<typeof setTimeout> | undefined;
       try {
-        const response = await Promise.race([this.port.execute(command), new Promise<never>((_, reject) => {
-          timer = setTimeout(() => reject(Error('Droid response deadline missed')), 250);
-        })]);
+        const response = await Promise.race([
+          this.port.execute(command),
+          new Promise<never>((_, reject) => {
+            timer = setTimeout(() => reject(Error('Droid response deadline missed')), 250);
+          }),
+        ]);
         check();
         if (!lease.pulse()) throw leaseError ?? Error('Path scheduler deadline missed');
         lastResponseAt = this.clock.now();
@@ -195,27 +213,30 @@ export class DroidPathRunner {
       }
       if (!resuming) await send(commands.resetYaw());
       let encoders = await readEncoders();
-      let lastProgress = this.clock.now(),
-        lastRead = lastProgress;
+      let lastProgress = this.clock.now();
+      let lastRead = lastProgress;
       const started = this.clock.now() - this.elapsed;
       this.publish({
-        status: 'running'
+        status: 'running',
       });
       while (valid()) {
         const now = this.clock.now();
         if (now - lastResponseAt > 250) throw Error('Path scheduler deadline missed');
         this.elapsed = Math.min(plan.durationMs, now - started);
         if (this.elapsed >= plan.durationMs) break;
-        const index = plan.segments.findIndex(s => s.endMs > this.elapsed);
+        const index = plan.segments.findIndex((s) => s.endMs > this.elapsed);
         const segment = plan.segments[index];
         this.publish({
           progress: this.elapsed / plan.durationMs,
-          segment: index
+          segment: index,
         });
         await send(commands.drive(segment.speed, segment.heading));
         if (now - lastRead >= 200) {
           const next = await readEncoders();
-          const delta = next.reduce((sum, v, i) => sum + Math.abs((v - encoders[i] + 98304) % 65536 - 32768), 0);
+          const delta = next.reduce(
+            (sum, v, i) => sum + Math.abs(((v - encoders[i] + 98304) % 65536) - 32768),
+            0,
+          );
           if (delta > 0) lastProgress = this.clock.now();
           encoders = next;
           lastRead = this.clock.now();
@@ -223,7 +244,15 @@ export class DroidPathRunner {
         }
         // BLE replies consume the tick budget. Waiting only its remainder avoids
         // falsely tripping the 250 ms guard after successful command progress.
-        await this.clock.wait(Math.max(0, Math.min(100 - (this.clock.now() - now), plan.durationMs - (this.clock.now() - started))));
+        await this.clock.wait(
+          Math.max(
+            0,
+            Math.min(
+              100 - (this.clock.now() - now),
+              plan.durationMs - (this.clock.now() - started),
+            ),
+          ),
+        );
         if (valid() && !lease.pulse()) throw leaseError ?? Error('Path scheduler deadline missed');
       }
       if (valid()) {
@@ -235,21 +264,24 @@ export class DroidPathRunner {
         } finally {
           if (this.stopPending === work) this.stopPending = undefined;
         }
-        if (this.generation === generation) this.publish({
-          status: 'completed',
-          progress: 1
-        });
+        if (this.generation === generation)
+          this.publish({
+            status: 'completed',
+            progress: 1,
+          });
       }
     } catch (error) {
       if (this.generation === generation) {
         this.active = false;
         this.publish({
           status: 'failed',
-          error: String(error)
+          error: String(error),
         });
-        await this.port.stop().catch(stopError => this.publish({
-          error: `${String(error)}; STOP failed: ${String(stopError)}`
-        }));
+        await this.port.stop().catch((stopError) =>
+          this.publish({
+            error: `${String(error)}; STOP failed: ${String(stopError)}`,
+          }),
+        );
       }
     } finally {
       lease.close();

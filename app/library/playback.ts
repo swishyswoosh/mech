@@ -1,67 +1,73 @@
-import type { TelemetryEvent } from "../../core/telemetryEvents.ts";
-import { libraryItems } from "./catalog.ts";
-export type PlaybackState = {
-  kind: "animation" | "sound";
+import { commands } from '../../core/commands.ts';
+import type { TelemetryEvent } from '../../core/telemetryEvents.ts';
+import { libraryItems } from './catalog.ts';
+export type LibraryPlaybackState = {
+  kind: 'animation' | 'sound';
   id: number;
   name: string;
   requestedAt: number;
   ackAt?: number;
   status:
-    | "playing"
-    | "completed"
-    | "requested"
-    | "acknowledged"
-    | "stop-acknowledged"
-    | "failed"
-    | "interrupted";
+    | 'playing'
+    | 'completed'
+    | 'requested'
+    | 'acknowledged'
+    | 'stop-acknowledged'
+    | 'failed'
+    | 'interrupted';
   error?: string;
 };
 /** Acknowledgement is never interpreted as physical or audible completion. */
 export class LibraryPlayback {
-  state?: PlaybackState;
+  state?: LibraryPlaybackState;
   private requestId = 0;
   private pending: Array<{ key: string; id: number }> = [];
   accept(event: TelemetryEvent): boolean {
-    if(event.type==='local-animation'){
-      const item=libraryItems.find(item=>item.kind==='animation'&&item.id===event.animationId);
-      this.state={kind:'animation',id:event.animationId,name:item?.name??'Animation',requestedAt:event.at,status:event.phase,...(event.error?{error:event.error}:{})};
+    if (event.type === 'local-animation') {
+      const item = libraryItems.find(
+        (item) => item.kind === 'animation' && item.id === event.animationId,
+      );
+      this.state = {
+        kind: 'animation',
+        id: event.animationId,
+        name: item?.name ?? 'Animation',
+        requestedAt: event.at,
+        status: event.phase,
+        ...(event.error ? { error: event.error } : {}),
+      };
       return true;
     }
-    if(this.state?.status==='playing')return false;
-    if (event.type !== "command") return false;
+    if (this.state?.status === 'playing') return false;
+    if (event.type !== 'command') return false;
     const stop =
-      (event.did === 0x17 &&
-        event.cid === 43 &&
-        this.state?.kind === "animation") ||
-      (event.did === 0x1a && event.cid === 10 && this.state?.kind === "sound");
-    if (stop && event.phase === "acknowledged" && this.state) {
-      this.state = { ...this.state, status: "stop-acknowledged" };
+      (event.did === 0x17 && event.cid === 43 && this.state?.kind === 'animation') ||
+      (event.did === 0x1a && event.cid === 10 && this.state?.kind === 'sound');
+    if (stop && event.phase === 'acknowledged' && this.state) {
+      this.state = { ...this.state, status: 'stop-acknowledged' };
       this.pending = [];
       return true;
     }
     const kind =
       event.did === 0x17 && event.cid === 5
-        ? "animation"
+        ? 'animation'
         : event.did === 0x1a && event.cid === 7
-          ? "sound"
+          ? 'sound'
           : undefined;
     if (!kind || event.data.length < 2) return false;
-    const key = `${event.did}/${event.cid}/${event.data.join(",")}`,
-      id = (event.data[0] << 8) | event.data[1];
-    if (event.phase === "requested") {
+    const key = `${event.did}/${event.cid}/${event.data.join(',')}`;
+    const id = (event.data[0] << 8) | event.data[1];
+    if (event.phase === 'requested') {
       this.pending.push({ key, id: event.id });
       this.requestId = event.id;
       const item = libraryItems.find(
-        (item) =>
-          item.kind === kind &&
-          (kind === "sound" ? item.sector === id : item.id === id),
+        (item) => item.kind === kind && (kind === 'sound' ? item.sector === id : item.id === id),
       );
       this.state = {
         kind,
         id,
-        name: item?.name || "Uncatalogued sound",
+        name: item?.name || 'Uncatalogued sound',
         requestedAt: event.at,
-        status: "requested",
+        status: 'requested',
       };
       return true;
     }
@@ -71,21 +77,42 @@ export class LibraryPlayback {
     if (request.id !== this.requestId || !this.state) return false;
     this.state = {
       ...this.state,
-      status: event.phase === "acknowledged" ? "acknowledged" : "failed",
-      ...(event.phase === "acknowledged"
-        ? { ackAt: event.at }
-        : { error: event.error }),
+      status: event.phase === 'acknowledged' ? 'acknowledged' : 'failed',
+      ...(event.phase === 'acknowledged' ? { ackAt: event.at } : { error: event.error }),
     };
     return true;
   }
   interrupt() {
     this.pending = [];
     this.requestId = 0;
-    if (this.state) this.state = { ...this.state, status: "interrupted" };
+    if (this.state) this.state = { ...this.state, status: 'interrupted' };
   }
   elapsed(now: number) {
-    return this.state?.ackAt === undefined
-      ? 0
-      : Math.max(0, now - this.state.ackAt);
+    return this.state?.ackAt === undefined ? 0 : Math.max(0, now - this.state.ackAt);
   }
 }
+
+export function playbackLabel(state: LibraryPlaybackState): string {
+  switch (state.status) {
+    case 'playing':
+      return 'Playing in Park';
+    case 'completed':
+      return 'Playback finished';
+    case 'requested':
+      return 'Awaiting acknowledgement';
+    case 'acknowledged':
+      return 'Command acknowledged · completion unknown';
+    case 'stop-acknowledged':
+      return 'Scoped stop acknowledged';
+    case 'interrupted':
+      return 'Interrupted locally';
+    default:
+      return `Command failed: ${state.error || 'unknown error'}`;
+  }
+}
+
+/** Firmware may still need either scoped stop when local playback history is empty. */
+export const libraryStops = {
+  animation: { label: 'Stop animation', build: commands.stopAnimation },
+  audio: { label: 'Stop all audio', build: commands.stopAudio },
+} as const;

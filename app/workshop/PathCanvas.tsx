@@ -1,13 +1,12 @@
-import { useColors, useThemedStyles } from "../theme/useColors.ts";
-import type { Palette } from "../theme/appearance.ts";
-import React from "react";
-import { Platform, View } from "react-native";
-import Svg, { Circle, Line, Polyline } from "react-native-svg";
-import { HudButton, HudPanel } from "../components/Hud.tsx";
-import { HudText } from "../theme/Theme.tsx";
-import { sampleWaypoint, canvasPoint } from "./pathEditor.ts";
-import type { PathEditor } from "./usePathEditor.ts";
-import { makePathStyles } from "./pathStyles.ts";
+import { useColors, useThemedStyles } from '../theme/useColors.ts';
+import React from 'react';
+import { Platform, View } from 'react-native';
+import Svg, { Circle, Line, Polyline } from 'react-native-svg';
+import { HudButton, HudPanel } from '../components/Hud.tsx';
+import { HudText } from '../theme/Theme.tsx';
+import { sampleWaypoint, canvasPoint } from './pathEditor.ts';
+import type { PathEditor } from './usePathEditor.ts';
+import { makeStyles } from './pathStyles.ts';
 export function PathCanvas({
   editor,
   fit = false,
@@ -18,7 +17,7 @@ export function PathCanvas({
   compact?: boolean;
 }) {
   const colors = useColors();
-  const s = useThemedStyles(makePathStyles);
+  const s = useThemedStyles(makeStyles);
 
   const {
     points,
@@ -55,7 +54,7 @@ export function PathCanvas({
     >
       <View style={[s.row, { gap: compact ? 4 : 10 }]}>
         <HudText kind="mono" style={{ flex: 1, fontSize: 11 }}>
-          {points.length} / 256 {compact ? "points" : "waypoints · PREVIEW UNITS"}
+          {points.length} / 256 {compact ? 'points' : 'waypoints · PREVIEW UNITS'}
         </HudText>
         <HudButton
           style={{
@@ -63,7 +62,7 @@ export function PathCanvas({
             paddingVertical: compact ? 2 : 5,
             paddingHorizontal: compact ? 4 : 8,
           }}
-          label={drawing ? "Draw mode active" : "Select mode active"}
+          label={drawing ? 'Draw mode active' : 'Select mode active'}
           onPress={() => setDrawing(!drawing)}
         />
         <HudButton
@@ -77,14 +76,14 @@ export function PathCanvas({
           onPress={() => setConfirmClear(true)}
         />
       </View>
-      <View style={{ position: "relative", ...(fit ? { flex: 1, minHeight: 0 } : {}) }}>
+      <View style={{ position: 'relative', ...(fit ? { flex: 1, minHeight: 0 } : {}) }}>
         <View
           accessibilityLabel="Path drawing area; coordinate controls also support keyboard editing"
           onLayout={(event) => {
             setWidth(event.nativeEvent.layout.width);
             setCanvasHeight(event.nativeEvent.layout.height);
           }}
-          pointerEvents={confirmClear ? "none" : "auto"}
+          pointerEvents={confirmClear ? 'none' : 'auto'}
           style={[s.canvas, fit && { height: undefined, flex: 1, minHeight: 0 }]}
           onStartShouldSetResponder={() => drawing}
           onResponderGrant={addFromPointer}
@@ -129,7 +128,7 @@ export function PathCanvas({
               </React.Fragment>
             ))}
             <Polyline
-              points={points.map((p) => `${p.x},${p.y}`).join(" ")}
+              points={points.map((p) => `${p.x},${p.y}`).join(' ')}
               fill="none"
               stroke={colors.primary}
               strokeWidth="2"
@@ -146,13 +145,13 @@ export function PathCanvas({
               };
               // Browser circles use DOM clicks; native SVG press handlers install
               // responder properties that React DOM cannot handle.
-              return Platform.OS === "web" ? (
+              return Platform.OS === 'web' ? (
                 <circle key={i} {...geometry} onClick={choose} />
               ) : (
                 <Circle key={i} {...geometry} onPress={choose} />
               );
             })}
-            {position && run.status !== "idle" && (
+            {position && run.status !== 'idle' && (
               <Circle
                 cx={position.x}
                 cy={position.y}
@@ -169,14 +168,14 @@ export function PathCanvas({
             accessibilityLabel="Clear path confirmation"
             accessibilityRole="alert"
             style={{
-              position: "absolute",
+              position: 'absolute',
               top: 0,
               right: 0,
               bottom: 0,
               left: 0,
-              justifyContent: "center",
+              justifyContent: 'center',
               padding: compact ? 6 : 12,
-              backgroundColor: "rgba(0,0,0,0.12)",
+              backgroundColor: 'rgba(0,0,0,0.12)',
               borderRadius: 8,
             }}
           >
@@ -192,8 +191,8 @@ export function PathCanvas({
             >
               <HudText style={{ fontSize: compact ? 11 : 13, lineHeight: compact ? 13 : 18 }}>
                 {compact
-                  ? "Clear this drawing? Saved routes and exported files stay unchanged."
-                  : "Clear this drawing and start a new path? Your saved route and exported files stay unchanged until you save the new draft."}
+                  ? 'Clear this drawing? Saved routes and exported files stay unchanged.'
+                  : 'Clear this drawing and start a new path? Your saved route and exported files stay unchanged until you save the new draft.'}
               </HudText>
               <View style={[s.row, { gap: compact ? 4 : 10 }]}>
                 <HudButton

@@ -1,13 +1,13 @@
-import { PulseButton } from "../components/PulseButton.tsx";
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Platform, View } from "react-native";
-import type { ControllerSession } from "../session/ControllerSession.ts";
-import { ManualControls } from "./ManualControls.ts";
-import { ExternalSteering } from "./ExternalSteering.tsx";
-import { shapePoint } from "./controlModels.ts";
-import { HudButton, HudPanel } from "../components/Hud.tsx";
-import { HudText } from "../theme/Theme.tsx";
-import { loadInterface } from "../library/interfacePreferences.ts";
+import { PulseButton } from '../components/PulseButton.tsx';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Platform, View } from 'react-native';
+import type { ControllerSession } from '../session/ControllerSession.ts';
+import { ManualControls } from './ManualControls.ts';
+import { ExternalSteering } from './ExternalSteering.tsx';
+import { shapePoint } from './controlModels.ts';
+import { HudButton, HudPanel } from '../components/Hud.tsx';
+import { HudText } from '../theme/Theme.tsx';
+import { loadInterface } from '../library/interfacePreferences.ts';
 export function ManualTools({
   session,
   ready,
@@ -31,10 +31,7 @@ export function ManualTools({
   );
   const revoke = useRef<(() => void) | undefined>(undefined);
   const [busy, setBusy] = useState(false);
-  const registerCancel = useCallback(
-    (c: () => void) => session.registerCancel(c),
-    [session],
-  );
+  const registerCancel = useCallback((c: () => void) => session.registerCancel(c), [session]);
   const registerRevoke = useCallback((c: () => void) => {
     revoke.current = c;
     return () => {
@@ -48,43 +45,36 @@ export function ManualTools({
   return (
     <HudPanel>
       <HudText kind="heading">Accessible & external steering</HudText>
-      {!s.safety.wheelsValidated && (
-        <HudButton label="Wheel check" onPress={onWheelCheck} />
-      )}
+      {!s.safety.wheelsValidated && <HudButton label="Wheel check" onPress={onWheelCheck} />}
       <HudText muted>200 ms pulses</HudText>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-        {(["Forward", "Reverse", "Turn Left", "Turn Right"] as const).map(
-          (d) => (
-            <PulseButton
-              key={d}
-              label={d}
-              disabled={!ready || !s.safety.wheelsValidated || busy}
-              onPress={() => {
-                revoke.current?.();
-                setBusy(true);
-                void manual
-                  .pulse(d, Math.min(25, speed), Platform.OS === "android")
-                  .then(
-                    () => notify("Pulse ended."),
-                    (e) => notify(String(e)),
-                  )
-                  .finally(() => setBusy(false));
-              }}
-            />
-          ),
-        )}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {(['Forward', 'Reverse', 'Turn Left', 'Turn Right'] as const).map((d) => (
+          <PulseButton
+            key={d}
+            label={d}
+            disabled={!ready || !s.safety.wheelsValidated || busy}
+            onPress={() => {
+              revoke.current?.();
+              setBusy(true);
+              void manual
+                .pulse(d, Math.min(25, speed), Platform.OS === 'android')
+                .then(
+                  () => notify('Pulse ended.'),
+                  (e) => notify(String(e)),
+                )
+                .finally(() => setBusy(false));
+            }}
+          />
+        ))}
       </View>
       <ExternalSteering
         enabled={ready && s.safety.wheelsValidated && !busy}
         connectionEpoch={s.connection.epoch}
         speed={speed / 100}
-        allowed={() =>
-          current.current.ready &&
-          session.store.getSnapshot().safety.wheelsValidated
-        }
+        allowed={() => current.current.ready && session.store.getSnapshot().safety.wheelsValidated}
         onSelect={release}
-        onBegin={() => manual.begin("tilt")}
-        onPoint={(p) => manual.move("tilt", shapePoint(...p), speed)}
+        onBegin={() => manual.begin('tilt')}
+        onPoint={(p) => manual.move('tilt', shapePoint(...p), speed)}
         onRelease={release}
         registerCancel={registerCancel}
         registerManualRevoke={registerRevoke}

@@ -4,6 +4,7 @@ import java.util.function.Supplier;
 
 /** Owns a single launch cue; backgrounding consumes it rather than replaying it. */
 public final class LaunchSound {
+
   public interface Player {
     void play(Runnable completion);
     void close();

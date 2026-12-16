@@ -1,17 +1,18 @@
-import {parseRecipe, serializeRecipe} from '../../core/automation.ts';
-import type {Recipe} from '../../core/automation.ts';
-import type {AppPort} from '../session/types.ts';
+import { parseRecipe, serializeRecipe } from '../../core/automation.ts';
+import type { Recipe } from '../../core/automation.ts';
+import type { AppPort } from '../session/types.ts';
 
 type RecipeStorage = Pick<AppPort, 'loadPreference' | 'savePreference'>;
-export type SavedRecipes = {recipes: Recipe[]; error?: string};
+export type SavedRecipes = { recipes: Recipe[]; error?: string };
 const preference = 'automation.recipes.v1';
-const detail = (error: unknown) => error instanceof Error ? error.message : String(error);
-const blocked = (reason: string) => `${reason} Original saved data is unchanged. Saving protocols is blocked until the saved data is repaired. You can open valid protocols and export drafts as JSON.`;
+const detail = (error: unknown) => (error instanceof Error ? error.message : String(error));
+const blocked = (reason: string) =>
+  `${reason} Original saved data is unchanged. Saving protocols is blocked until the saved data is repaired. You can open valid protocols and export drafts as JSON.`;
 
 export function readSavedRecipes(port: Pick<AppPort, 'loadPreference'>): SavedRecipes {
   try {
     const raw = port.loadPreference(preference);
-    if (raw === null) return {recipes: []};
+    if (raw === null) return { recipes: [] };
     const data: unknown = JSON.parse(raw);
     if (!Array.isArray(data)) throw new Error('Expected a saved protocol list.');
     const recipes: Recipe[] = [];
@@ -24,10 +25,15 @@ export function readSavedRecipes(port: Pick<AppPort, 'loadPreference'>): SavedRe
       }
     });
     return errors.length
-      ? {recipes, error: blocked(`Could not read ${errors.length} saved protocol ${errors.length === 1 ? 'entry' : 'entries'} (${errors.join('; ')}).`)}
-      : {recipes};
+      ? {
+          recipes,
+          error: blocked(
+            `Could not read ${errors.length} saved protocol ${errors.length === 1 ? 'entry' : 'entries'} (${errors.join('; ')}).`,
+          ),
+        }
+      : { recipes };
   } catch (error) {
-    return {recipes: [], error: blocked(`Could not read saved protocols: ${detail(error)}`)};
+    return { recipes: [], error: blocked(`Could not read saved protocols: ${detail(error)}`) };
   }
 }
 
@@ -37,7 +43,7 @@ export async function saveSavedRecipe(port: RecipeStorage, recipe: Recipe): Prom
   const current = readSavedRecipes(port);
   if (current.error) throw new Error(current.error);
   const valid = parseRecipe(serializeRecipe(recipe));
-  const next = [...current.recipes.filter(item => item.name !== valid.name), valid];
+  const next = [...current.recipes.filter((item) => item.name !== valid.name), valid];
   await port.savePreference(preference, JSON.stringify(next));
   return next;
 }
@@ -45,10 +51,10 @@ export async function saveSavedRecipe(port: RecipeStorage, recipe: Recipe): Prom
 export async function deleteSavedRecipe(port: RecipeStorage, reviewed: Recipe): Promise<Recipe[]> {
   const current = readSavedRecipes(port);
   if (current.error) throw new Error(current.error);
-  const saved = current.recipes.find(item => item.name === reviewed.name);
+  const saved = current.recipes.find((item) => item.name === reviewed.name);
   if (!saved || serializeRecipe(saved) !== serializeRecipe(reviewed))
     throw new Error('This saved protocol changed. Review it again before deleting.');
-  const next = current.recipes.filter(item => item.name !== reviewed.name);
+  const next = current.recipes.filter((item) => item.name !== reviewed.name);
   await port.savePreference(preference, JSON.stringify(next));
   return next;
 }

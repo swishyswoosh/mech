@@ -12,6 +12,7 @@ import java.io.IOException;
 
 /** Local optional launch audio, independent of the controller and Bluetooth. */
 final class AndroidLaunchSound implements LaunchSound.Player {
+
   private final MediaPlayer media;
   private final AudioManager audio;
   private final Handler handler = new Handler(Looper.getMainLooper());
@@ -22,13 +23,19 @@ final class AndroidLaunchSound implements LaunchSound.Player {
 
   static LaunchSound.Player create(Context context) {
     AudioManager audio = context.getSystemService(AudioManager.class);
-    if (audio == null || audio.getRingerMode() != AudioManager.RINGER_MODE_NORMAL
-        || audio.getStreamVolume(AudioManager.STREAM_MUSIC) == 0) return null;
+    if (
+      audio == null ||
+      audio.getRingerMode() != AudioManager.RINGER_MODE_NORMAL ||
+      audio.getStreamVolume(AudioManager.STREAM_MUSIC) == 0
+    ) return null;
     MediaPlayer media = new MediaPlayer();
     try (AssetFileDescriptor source = context.getAssets().openFd("startup.ogg")) {
-      media.setAudioAttributes(new AudioAttributes.Builder()
+      media.setAudioAttributes(
+        new AudioAttributes.Builder()
           .setUsage(AudioAttributes.USAGE_MEDIA)
-          .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+          .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+          .build()
+      );
       media.setDataSource(source.getFileDescriptor(), source.getStartOffset(), source.getLength());
       media.setLooping(false);
       return new AndroidLaunchSound(media, audio);
@@ -43,25 +50,37 @@ final class AndroidLaunchSound implements LaunchSound.Player {
     this.audio = audio;
   }
 
-  @Override public void play(Runnable completion) {
+  @Override
+  public void play(Runnable completion) {
     this.completion = completion;
     media.setVolume(0.5f, 0.5f);
     media.setOnCompletionListener(ignored -> finish());
-    media.setOnErrorListener((ignored, what, extra) -> { finish(); return true; });
+    media.setOnErrorListener((ignored, what, extra) -> {
+      finish();
+      return true;
+    });
     media.setOnPreparedListener(ignored -> {
       if (closed) return;
       try {
         focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
-            .setWillPauseWhenDucked(true)
-            .setAudioAttributes(new AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_MEDIA)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
-            .setOnAudioFocusChangeListener(change -> {
-              if (change < 0) finish();
-            }, handler).build();
-        if (audio.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) media.start();
+          .setWillPauseWhenDucked(true)
+          .setAudioAttributes(
+            new AudioAttributes.Builder()
+              .setUsage(AudioAttributes.USAGE_MEDIA)
+              .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+              .build()
+          )
+          .setOnAudioFocusChangeListener(change -> {
+            if (change < 0) finish();
+          }, handler)
+          .build();
+        if (
+          audio.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+        ) media.start();
         else finish();
-      } catch (RuntimeException unavailable) { finish(); }
+      } catch (RuntimeException unavailable) {
+        finish();
+      }
     });
     handler.postDelayed(timeout, 10000);
     media.prepareAsync();
@@ -71,7 +90,8 @@ final class AndroidLaunchSound implements LaunchSound.Player {
     if (!closed && completion != null) completion.run();
   }
 
-  @Override public void close() {
+  @Override
+  public void close() {
     if (closed) return;
     closed = true;
     completion = null;

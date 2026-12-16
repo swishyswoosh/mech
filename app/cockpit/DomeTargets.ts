@@ -1,7 +1,7 @@
-import { angleAt } from "./controlModels.ts";
+import { angleAt } from './controlModels.ts';
 export function domePointerAngle(x: number, y: number, width: number, height: number) {
-  const dx = x - width / 2,
-    dy = y - height / 2;
+  const dx = x - width / 2;
+  const dy = y - height / 2;
   if (
     ![dx, dy, width, height].every(Number.isFinite) ||
     width <= 0 ||

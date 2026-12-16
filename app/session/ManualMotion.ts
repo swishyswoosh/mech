@@ -1,5 +1,7 @@
-/** One lease across accessible/advanced pulses and continuous manual input.
- * A new generation fences delayed zero/STOP callbacks from an earlier source. */
+/**
+ * One lease across accessible/advanced pulses and continuous manual input.
+ * A new generation fences delayed zero/STOP callbacks from an earlier source.
+ */
 export type ManualMotionToken = {
   readonly generation: number;
   readonly kind: string;
@@ -27,10 +29,7 @@ export class ManualMotionLease {
     this.owner = undefined;
     ++this.generation;
   }
-  guard(
-    token: ManualMotionToken,
-    action: () => Promise<unknown>,
-  ): () => Promise<void> {
+  guard(token: ManualMotionToken, action: () => Promise<unknown>): () => Promise<void> {
     return async () => {
       if (token.generation === this.generation) await action();
     };

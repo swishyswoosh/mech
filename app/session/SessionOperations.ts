@@ -1,4 +1,4 @@
-import {rememberLights} from '../../core/lightEffects.ts';
+import { rememberLights } from '../../core/lightEffects.ts';
 import {
   cockpitSchema,
   routineTelemetryIntervalMs,
@@ -7,8 +7,8 @@ import {
   setCockpitStreamInterval,
   decodeCockpitReading,
   expandCockpitStream,
-} from "../../core/cockpitTelemetry.ts";
-import { installPlannedSensorSchema } from "../../core/sensorSchema.ts";
+} from '../../core/cockpitTelemetry.ts';
+import { installPlannedSensorSchema } from '../../core/sensorSchema.ts';
 import type {
   Command,
   CommandAccess,
@@ -16,14 +16,14 @@ import type {
   ServiceRead,
   ServiceReading,
   ServiceState,
-} from "../../core/index.ts";
-import { commands, DroidResponseError, assertCommandCurrent } from "../../core/index.ts";
-import { batteryResponse } from "./compatibility.ts";
-import { SensorSession } from "../../core/sensorSession.ts";
-import { SessionConnection } from "./SessionConnection.ts";
-import type {AppSnapshot} from "./types.ts";
-import {assertParkAllows} from "../../core/park.ts";
-export abstract class SessionOperations extends SessionConnection {
+} from '../../core/index.ts';
+import { commands, DroidResponseError, assertCommandCurrent } from '../../core/index.ts';
+import { batteryResponse } from './compatibility.ts';
+import { SensorSession } from '../../core/sensorSession.ts';
+import { SessionState } from './SessionState.ts';
+import type { AppSnapshot } from './types.ts';
+import { assertParkAllows } from '../../core/park.ts';
+export abstract class SessionOperations extends SessionState {
   private cockpitObservers = 0;
   private cockpitTimer?: ReturnType<typeof setInterval>;
   private cockpitBusy = false;
@@ -33,17 +33,24 @@ export abstract class SessionOperations extends SessionConnection {
   private failedTelemetryRate?: string;
   private telemetryRateUncertain = false;
   private startTelemetryTimer() {
-    const needsRateReset = this.cockpitSchemaEpoch === this.connectionEpoch &&
+    const needsRateReset =
+      this.cockpitSchemaEpoch === this.connectionEpoch &&
       (this.cockpitIntervalMs !== routineTelemetryIntervalMs || this.telemetryRateUncertain) &&
       this.failedTelemetryRate !== `${this.connectionEpoch}:${routineTelemetryIntervalMs}`;
-    if (this.snapshot.state !== "ready" || this.focusPaused ||
-        !(this.cockpitObservers || this.telemetryRates?.size || needsRateReset)) {
+    if (
+      this.snapshot.state !== 'ready' ||
+      this.focusPaused ||
+      !(this.cockpitObservers || this.telemetryRates?.size || needsRateReset)
+    ) {
       clearInterval(this.cockpitTimer);
       this.cockpitTimer = undefined;
       return;
     }
     if (!this.cockpitTimer) {
-      this.cockpitTimer = setInterval(() => void this.refreshCockpitTelemetry(), routineTelemetryIntervalMs);
+      this.cockpitTimer = setInterval(
+        () => void this.refreshCockpitTelemetry(),
+        routineTelemetryIntervalMs,
+      );
       (this.cockpitTimer as unknown as { unref?: () => void }).unref?.();
     }
   }
@@ -86,11 +93,11 @@ export abstract class SessionOperations extends SessionConnection {
       this.sensorSession.snapshot.fieldNames?.join() === cockpitSchema.fieldNames.join()
     )
       return true;
-    const controller = this.controller,
-      intent = this.sensorIntent;
+    const controller = this.controller;
+    const intent = this.sensorIntent;
     if (
       !controller ||
-      this.snapshot.state !== "ready" ||
+      this.snapshot.state !== 'ready' ||
       this.focusPaused ||
       this.stopping ||
       this.sensorApplying ||
@@ -100,16 +107,16 @@ export abstract class SessionOperations extends SessionConnection {
       return false;
     let changed = false;
     this.sensorApplying = true;
-    this.publish({ cockpitTelemetryBusy: true, cockpitTelemetryStatus: "Reading sensors" });
+    this.publish({ cockpitTelemetryBusy: true, cockpitTelemetryStatus: 'Reading sensors' });
     const check = () => {
       this.checkIntent(intent);
       if (
         this.controller !== controller ||
         this.focusPaused ||
         this.stopping ||
-        this.snapshot.state !== "ready"
+        this.snapshot.state !== 'ready'
       )
-        throw Error("Sensor setup cancelled");
+        throw Error('Sensor setup cancelled');
     };
     try {
       await expandCockpitStream(
@@ -122,7 +129,7 @@ export abstract class SessionOperations extends SessionConnection {
         () => {
           changed = true;
           this.attitudeEpoch = undefined;
-          this.sensorSession.reset("stale · expanding cockpit telemetry");
+          this.sensorSession.reset('stale · expanding cockpit telemetry');
         },
       );
       check();
@@ -157,13 +164,13 @@ export abstract class SessionOperations extends SessionConnection {
   private async refreshCockpitTelemetry() {
     if (
       this.cockpitBusy ||
-      this.snapshot.state !== "ready" ||
+      this.snapshot.state !== 'ready' ||
       this.focusPaused ||
       this.stopping ||
       this.sensorApplying ||
       this.manualMotion.active ||
       this.activity.snapshot.source ||
-      this.controller?.serviceState !== "locked"
+      this.controller?.serviceState !== 'locked'
     )
       return;
     this.cockpitBusy = true;
@@ -196,7 +203,7 @@ export abstract class SessionOperations extends SessionConnection {
       }
       await this.refreshTelemetryRate();
       if (
-        this.snapshot.state !== "ready" ||
+        this.snapshot.state !== 'ready' ||
         this.focusPaused ||
         this.stopping ||
         !this.cockpitObservers
@@ -222,10 +229,10 @@ export abstract class SessionOperations extends SessionConnection {
       try {
         const packet = (await this.execute(
           cockpitQueries[index](),
-        )) as import("../../core/protocol.ts").Packet;
-        if (epoch !== this.connectionEpoch || this.snapshot.state !== "ready") return;
-        const values = decodeCockpitReading(packet),
-          at = Date.now();
+        )) as import('../../core/protocol.ts').Packet;
+        if (epoch !== this.connectionEpoch || this.snapshot.state !== 'ready') return;
+        const values = decodeCockpitReading(packet);
+        const at = Date.now();
         this.publish({
           cockpitReadings: {
             ...this.snapshot.cockpitReadings,
@@ -239,11 +246,11 @@ export abstract class SessionOperations extends SessionConnection {
           epoch === this.connectionEpoch &&
           !this.focusPaused &&
           !this.stopping &&
-          this.snapshot.state === "ready"
+          this.snapshot.state === 'ready'
         ) {
           if (error instanceof DroidResponseError && [1, 2, 3].includes(error.packet.error ?? 0))
             this.cockpitUnsupported.add(index);
-          this.recordLifecycle("sensor-readback-unavailable", String(error));
+          this.recordLifecycle('sensor-readback-unavailable', String(error));
         }
       }
     } finally {
@@ -260,8 +267,8 @@ export abstract class SessionOperations extends SessionConnection {
       return;
     }
     if (this.failedTelemetryRate === key || this.controller?.motionArmed) return;
-    const controller = this.controller,
-      intent = this.sensorIntent;
+    const controller = this.controller;
+    const intent = this.sensorIntent;
     if (!controller) return;
     this.sensorApplying = true;
     const check = () => {
@@ -270,9 +277,9 @@ export abstract class SessionOperations extends SessionConnection {
         this.controller !== controller ||
         this.focusPaused ||
         this.stopping ||
-        this.snapshot.state !== "ready"
+        this.snapshot.state !== 'ready'
       )
-        throw Error("Sensor rate change cancelled");
+        throw Error('Sensor rate change cancelled');
     };
     try {
       this.telemetryRateUncertain = true;
@@ -319,17 +326,17 @@ export abstract class SessionOperations extends SessionConnection {
     // Bootstrap only an empty decoder and a verified disabled firmware stream.
     // Reconfiguring an established consumer schema still uses the strict manager.
     this.attitudeAttemptEpoch = this.connectionEpoch;
-    const controller = this.controller,
-      intent = this.sensorIntent;
+    const controller = this.controller;
+    const intent = this.sensorIntent;
     const check = () => {
       this.checkIntent(intent);
       if (
         this.controller !== controller ||
         this.focusPaused ||
         this.stopping ||
-        this.snapshot.state !== "ready"
+        this.snapshot.state !== 'ready'
       )
-        throw Error("Attitude setup canceled");
+        throw Error('Attitude setup canceled');
     };
     const execute = async (command: Command) => {
       check();
@@ -338,8 +345,8 @@ export abstract class SessionOperations extends SessionConnection {
       return packet;
     };
     try {
-      const standard = await execute(commands.getStreaming()),
-        extended = await execute(commands.getExtendedStreaming());
+      const standard = await execute(commands.getStreaming());
+      const extended = await execute(commands.getExtendedStreaming());
       if (standard.data.length !== 7 || extended.data.length !== 4) return;
       const view = new DataView(standard.data.buffer, standard.data.byteOffset, 7);
       if (
@@ -366,27 +373,27 @@ export abstract class SessionOperations extends SessionConnection {
     assertParkAllows(this.snapshot.parked, command);
     const controller = this.controller;
     const generation = this.activity.generation;
-    if (this.snapshot.state === "sleep-requested") throw new Error("Sleep sequence is in progress");
-    if (this.stopping) throw new Error("STOP is still in progress");
-    if (this.snapshot.state === "failed")
-      throw new Error("Droid session failed; establish a ready connection first");
+    if (this.snapshot.state === 'sleep-requested') throw new Error('Sleep sequence is in progress');
+    if (this.stopping) throw new Error('STOP is still in progress');
+    if (this.connectionFailed())
+      throw new Error('Droid session failed; establish a ready connection first');
     this.hooks.assertReady?.();
-    if (this.focusPaused || this.snapshot.state === "paused")
-      throw new Error("Control paused while Chrome is unfocused.");
+    if (this.focusPaused || this.snapshot.state === 'paused')
+      throw new Error('Control paused while Chrome is unfocused.');
     if (command.did === 0x18 && [0, 12].includes(command.cid)) {
       this.cockpitSchemaEpoch = undefined;
       this.attitudeEpoch = undefined;
       this.attitudeAttemptEpoch = this.connectionEpoch;
-      this.sensorManager.cancel("stale · external stream configuration");
+      this.sensorManager.cancel('stale · external stream configuration');
     }
-    if (!controller) throw new Error("Choose a droid first.");
+    if (!controller) throw new Error('Choose a droid first.');
     const metadata = {
-      type: "command" as const,
+      type: 'command' as const,
       did: command.did,
       cid: command.cid,
       data: Array.from(command.data),
     };
-    this.telemetry.emit({ ...metadata, phase: "requested" });
+    this.telemetry.emit({ ...metadata, phase: 'requested' });
     try {
       const check = () => {
         assertParkAllows(this.snapshot.parked, command);
@@ -395,9 +402,9 @@ export abstract class SessionOperations extends SessionConnection {
           generation !== this.activity.generation ||
           this.stopping ||
           this.focusPaused ||
-          this.snapshot.state === "failed"
+          this.connectionFailed()
         )
-          throw new Error("Command canceled by session transition");
+          throw new Error('Command canceled by session transition');
       };
       await this.hooks.beforeExecute?.(command, access);
       check();
@@ -411,16 +418,16 @@ export abstract class SessionOperations extends SessionConnection {
       };
       const packet = this.hooks.execute ? await this.hooks.execute(command, send) : await send();
       check();
-      rememberLights(this,this.connectionEpoch,command);
+      rememberLights(this, this.connectionEpoch, command);
       this.publish({});
-      this.telemetry.emit({ ...metadata, phase: "acknowledged" });
+      this.telemetry.emit({ ...metadata, phase: 'acknowledged' });
       if (command.did === 0x13 && command.cid === 3)
         this.publish({ battery: batteryResponse(packet.data) });
       return packet;
     } catch (error) {
       this.telemetry.emit({
         ...metadata,
-        phase: "failed",
+        phase: 'failed',
         error: String(error),
       });
       this.publish({});
@@ -428,7 +435,7 @@ export abstract class SessionOperations extends SessionConnection {
     }
   }
   async setSensorConsumer(
-    id: "visible" | "recording" | "automation",
+    id: 'visible' | 'recording' | 'automation',
     request: SensorConsumerRequest | null,
   ) {
     if (request) this.sensorManager.request(id, request);
@@ -443,16 +450,16 @@ export abstract class SessionOperations extends SessionConnection {
     this.cockpitSchemaEpoch = undefined;
     this.attitudeEpoch = undefined;
     this.attitudeAttemptEpoch = this.connectionEpoch;
-    if (this.sensorApplying) throw new Error("Sensor schema installation already in progress");
-    if (!this.controller || this.snapshot.state !== "ready") throw new Error("Droid is not ready.");
+    if (this.sensorApplying) throw new Error('Sensor schema installation already in progress');
+    if (!this.controller || this.snapshot.state !== 'ready') throw new Error('Droid is not ready.');
     this.sensorApplying = true;
-    const intent = ++this.sensorIntent,
-      previous = this.controller;
+    const intent = ++this.sensorIntent;
+    const previous = this.controller;
     const services = this.lastServices.length
       ? this.lastServices
       : (
-          this.loadPreference("services") ||
-          "00010001-574f-4f20-5370-6865726f2121,00020001-574f-4f20-5370-6865726f2121"
+          this.loadPreference('services') ||
+          '00010001-574f-4f20-5370-6865726f2121,00020001-574f-4f20-5370-6865726f2121'
         )
           .split(/[\s,]+/)
           .filter(Boolean);
@@ -469,12 +476,12 @@ export abstract class SessionOperations extends SessionConnection {
           await this.openConnection(services, intent, this.lastAuthorizedId);
           this.attitudeEpoch = undefined;
           this.checkIntent(intent);
-          if (!this.controller || this.snapshot.state !== "ready")
-            throw new Error("Reconnect did not reach ready.");
+          if (!this.controller || this.snapshot.state !== 'ready')
+            throw new Error('Reconnect did not reach ready.');
           return this.connectionEpoch;
         },
         execute: async (command) => {
-          if (!this.controller) throw new Error("Droid disconnected during sensor setup.");
+          if (!this.controller) throw new Error('Droid disconnected during sensor setup.');
           return this.controller.command(command);
         },
         onFailure: async () => {
@@ -490,27 +497,27 @@ export abstract class SessionOperations extends SessionConnection {
     this.cockpitSchemaEpoch = undefined;
     this.attitudeEpoch = undefined;
     this.sensorIntent++;
-    this.sensorManager.cancel("stopped · retained values stale");
+    this.sensorManager.cancel('stopped · retained values stale');
     this.publish({ sensors: this.sensorSession.snapshot });
-    if (!this.controller) throw new Error("Choose a droid first.");
+    if (!this.controller) throw new Error('Choose a droid first.');
     await this.controller.command(commands.streaming(0, 0, 0));
   }
   isServiceBusy() {
     return this.controller?.serviceTransitionPending ?? false;
   }
   getServiceState(): ServiceState {
-    return this.controller?.serviceState ?? "locked";
+    return this.controller?.serviceState ?? 'locked';
   }
   protected serviceController() {
-    if (!this.controller || this.snapshot.state !== "ready" || this.controller.state !== "ready")
-      throw new Error("Ready connection required for service session");
+    if (!this.controller || this.snapshot.state !== 'ready' || this.controller.state !== 'ready')
+      throw new Error('Ready connection required for service session');
     return this.controller;
   }
   async beginServiceSession() {
     this.cockpitSchemaEpoch = undefined;
     this.attitudeEpoch = undefined;
     this.sensorIntent++;
-    this.sensorManager.cancel("stale · service session");
+    this.sensorManager.cancel('stale · service session');
     try {
       const work = this.serviceController().beginServiceSession();
       this.publish({ serviceBusy: this.isServiceBusy() });
@@ -553,8 +560,8 @@ export abstract class SessionOperations extends SessionConnection {
   async replaceSources() {
     const current = this.controller;
     const generation = this.activity.generation;
-    if (this.focusPaused || this.stopping || this.snapshot.state === "failed")
-      throw new Error("Droid is not ready for source replacement");
+    if (this.focusPaused || this.stopping || this.connectionFailed())
+      throw new Error('Droid is not ready for source replacement');
     this.hooks.assertReady?.();
     this.driveLoop.revoke();
     await this.hooks.beforeReplace?.();
@@ -563,11 +570,11 @@ export abstract class SessionOperations extends SessionConnection {
       generation !== this.activity.generation ||
       this.focusPaused ||
       this.stopping ||
-      this.snapshot.state === "failed"
+      this.connectionFailed()
     )
-      throw new Error("Source replacement canceled");
+      throw new Error('Source replacement canceled');
     const controller = this.controller;
-    if (!controller) throw new Error("Choose a droid first.");
+    if (!controller) throw new Error('Choose a droid first.');
     try {
       await controller.replaceSources();
     } finally {
@@ -577,7 +584,7 @@ export abstract class SessionOperations extends SessionConnection {
   }
   async releaseDrive() {
     this.driveLoop.revoke();
-    if (!this.controller) throw new Error("Choose a droid first.");
+    if (!this.controller) throw new Error('Choose a droid first.');
     const controller = this.controller;
     const send = () => controller.releaseDrive();
     try {
@@ -586,7 +593,10 @@ export abstract class SessionOperations extends SessionConnection {
     } catch (error) {
       // Retain controller identity for the priority STOP fallback after wheel
       // release fails; unrelated controls do not inherit a wheel-drive fault.
-      if (this.controller === controller && (controller.state === "failed" || controller.driveStopUnconfirmed))
+      if (
+        this.controller === controller &&
+        (controller.state === 'failed' || controller.driveStopUnconfirmed)
+      )
         await this.stop().catch(() => {});
       throw error;
     } finally {
@@ -608,14 +618,14 @@ export abstract class SessionOperations extends SessionConnection {
     this.options.factory.cancel?.();
     this.hooks.cancelSources?.();
     this.sensorIntent++;
-    this.sensorManager.cancel("stale · stopped");
+    this.sensorManager.cancel('stale · stopped');
     this.publish({ sensors: this.sensorSession.snapshot });
     if (!this.controller) {
       if (!this.closingControllers) this.releaseOwnership();
-      throw new Error("No ready connection. STOP delivery cannot be confirmed; check the droid.");
+      throw new Error('No ready connection. STOP delivery cannot be confirmed; check the droid.');
     }
-    if (!["ready", "failed", "paused"].includes(this.snapshot.state))
-      throw new Error("No ready connection. STOP delivery cannot be confirmed; check the droid.");
+    if (!['ready', 'failed', 'paused'].includes(this.snapshot.state))
+      throw new Error('No ready connection. STOP delivery cannot be confirmed; check the droid.');
     const controller = this.controller;
     this.stopping = true;
     this.publish({});
@@ -627,11 +637,11 @@ export abstract class SessionOperations extends SessionConnection {
       });
       await work;
       if (controller.driveStopUnconfirmed) await controller.replaceSources();
-      if (this.controller === controller) this.publish({stopFailure: undefined});
+      if (this.controller === controller) this.publish({ stopFailure: undefined });
     } catch (error) {
       if (this.controller === controller)
         this.publish({
-          state: controller.state === "ready" && !this.focusPaused ? "ready" : "failed",
+          state: controller.state === 'ready' && !this.focusPaused ? 'ready' : 'failed',
           stopFailure: `STOP failed: ${String(error)}`,
           detail: `STOP failed: ${String(error)}`,
         });

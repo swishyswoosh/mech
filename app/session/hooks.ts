@@ -1,7 +1,7 @@
-import { useSyncExternalStore } from "react";
-import { Platform } from "react-native";
-import { presentationFor } from "./presentation.ts";
-import type { ControllerSession } from "./ControllerSession.ts";
+import { useSyncExternalStore } from 'react';
+import { Platform } from 'react-native';
+import { presentationFor } from './presentation.ts';
+import type { ControllerSession } from './ControllerSession.ts';
 export function usePreferenceRevision(session: ControllerSession) {
   return useSyncExternalStore(
     session.store.subscribe,
@@ -10,12 +10,8 @@ export function usePreferenceRevision(session: ControllerSession) {
   );
 }
 export function useSessionSnapshot(session: ControllerSession) {
-  const source=Platform.OS === "android" ? presentationFor(session.store) : session.store;
-  return useSyncExternalStore(
-    source.subscribe,
-    source.getSnapshot,
-    source.getSnapshot,
-  );
+  const source = Platform.OS === 'android' ? presentationFor(session.store) : session.store;
+  return useSyncExternalStore(source.subscribe, source.getSnapshot, source.getSnapshot);
 }
 export function useConnection(session: ControllerSession) {
   return useSyncExternalStore(

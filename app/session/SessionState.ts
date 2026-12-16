@@ -1,47 +1,240 @@
-import { cockpitSchema, routineTelemetryIntervalMs } from "../../core/cockpitTelemetry.ts";
-import { sensorSchemaFor } from "../../core/sensorSchema.ts";
-import type { Command, CommandAccess } from "../../core/index.ts";
-import {
-  R2Controller,
-  commands,
-  ResourceConflictError,
-  SensorSchemaManager,
-} from "../../core/index.ts";
-import { SensorSession } from "../../core/sensorSession.ts";
-import type { TelemetryEvent } from "../../core/telemetryEvents.ts";
-import { TelemetryEventStream } from "../../core/telemetryEvents.ts";
-import { SessionActivity } from "./Activity.ts";
-import { SessionDrive } from "./Drive.ts";
-import { ManualMotionLease } from "./ManualMotion.ts";
-import { SessionStore } from "./store.ts";
+import { ConnectionLifecycle, type ConnectionHost } from './SessionConnection.ts';
+import { maintainConnection } from './connectionMaintenance.ts';
+import { cockpitSchema, routineTelemetryIntervalMs } from '../../core/cockpitTelemetry.ts';
+import { sensorSchemaFor } from '../../core/sensorSchema.ts';
+import type { Command, CommandAccess } from '../../core/index.ts';
+import { R2Controller, ResourceConflictError, SensorSchemaManager } from '../../core/index.ts';
+import { SensorSession } from '../../core/sensorSession.ts';
+import type { TelemetryEvent } from '../../core/telemetryEvents.ts';
+import { TelemetryEventStream } from '../../core/telemetryEvents.ts';
+import { SessionActivity } from './Activity.ts';
+import { SessionDrive } from './Drive.ts';
+import { ManualMotionLease } from './ManualMotion.ts';
+import { SessionStore } from './store.ts';
 import type {
   AppSnapshot,
   ConnectionOwnership,
   ExperienceHandle,
   SessionHooks,
   SessionOptions,
-} from "./types.ts";
-import { WheelMappingGate } from "./WheelMapping.ts";
-import { SessionBattery } from "./SessionBattery.ts";
-import { BATTERY_PROFILING_KEY } from "./BatteryProfiling.ts";
-import { batteryResponse } from "./compatibility.ts";
+} from './types.ts';
+import { WheelMappingGate } from './WheelMapping.ts';
+import { SessionBattery } from './SessionBattery.ts';
+import { BATTERY_PROFILING_KEY } from './BatteryProfiling.ts';
+import { batteryResponse } from './compatibility.ts';
 export abstract class SessionState {
   abstract execute(
     command: Command,
     access?: CommandAccess,
-  ): Promise<import("../../core/protocol.ts").Packet>;
+  ): Promise<import('../../core/protocol.ts').Packet>;
   abstract armMotion(): void;
-  abstract executeManual(
-    command: Command,
-    access?: CommandAccess,
-  ): Promise<unknown>;
+  abstract executeManual(command: Command, access?: CommandAccess): Promise<unknown>;
   abstract releaseDrive(): Promise<void>;
   abstract stop(preserveConnection?: boolean): Promise<void>;
   abstract cancelLocalSources(): void;
 
+  private get connection() {
+    // Retained sessions resolve the current collaborator after a hot update.
+    return new ConnectionLifecycle({
+      link: this.connectionLink,
+      identity: this.connectionIdentity,
+      sensors: this.connectionSensors,
+      selection: this.connectionSelection,
+      presentation: this.connectionPresentation,
+    });
+  }
+  private get connectionLink(): ConnectionHost['link'] {
+    const session = this;
+    return {
+      get controller() {
+        return session.controller;
+      },
+      set controller(value) {
+        session.controller = value;
+      },
+      get focusStop() {
+        return session.focusStop;
+      },
+      set focusStop(value) {
+        session.focusStop = value;
+      },
+      get stopWork() {
+        return session.stopWork;
+      },
+      set stopWork(value) {
+        session.stopWork = value;
+      },
+      get stopping() {
+        return session.stopping;
+      },
+      set stopping(value) {
+        session.stopping = value;
+      },
+      get focusPaused() {
+        return session.focusPaused;
+      },
+      get closing() {
+        return session.closing;
+      },
+      set closing(value) {
+        session.closing = value;
+      },
+      get closingControllers() {
+        return session.closingControllers;
+      },
+      set closingControllers(value) {
+        session.closingControllers = value;
+      },
+      get disconnectStopTimeoutMs() {
+        return session.disconnectStopTimeoutMs;
+      },
+    };
+  }
+  private get connectionPresentation(): ConnectionHost['presentation'] {
+    const session = this;
+    return {
+      get snapshot() {
+        return session.snapshot;
+      },
+      publish: (change) => session.publish(change),
+      recordLifecycle: (event, detail) => session.recordLifecycle(event, detail),
+      cancelLocalSources: () => session.cancelLocalSources(),
+    };
+  }
+  private get connectionSensors(): ConnectionHost['sensors'] {
+    const session = this;
+    return {
+      get sessionBattery() {
+        return session.sessionBattery;
+      },
+      get telemetry() {
+        return session.telemetry;
+      },
+      get sensorSession() {
+        return session.sensorSession;
+      },
+      get sensorIntent() {
+        return session.sensorIntent;
+      },
+      set sensorIntent(value) {
+        session.sensorIntent = value;
+      },
+      get sensorManager() {
+        return session.sensorManager;
+      },
+      get attitudeEpoch() {
+        return session.attitudeEpoch;
+      },
+      set attitudeEpoch(value) {
+        session.attitudeEpoch = value;
+      },
+      get attitudeSchema() {
+        return session.attitudeSchema;
+      },
+      adoptBatteryProfilingPolicy: () => session.adoptBatteryProfilingPolicy(),
+      bindBatteryProfiling: () => session.bindBatteryProfiling(),
+      captureProfileResponse: (packet) => session.captureProfileResponse(packet),
+    };
+  }
+  private get connectionSelection(): ConnectionHost['selection'] {
+    const session = this;
+    return {
+      get hooks() {
+        return session.hooks;
+      },
+      get options() {
+        return session.options;
+      },
+      get lastServices() {
+        return session.lastServices;
+      },
+      set lastServices(value) {
+        session.lastServices = value;
+      },
+      get ownership() {
+        return session.ownership;
+      },
+      get ownershipIntent() {
+        return session.ownershipIntent;
+      },
+      set ownershipIntent(value) {
+        session.ownershipIntent = value;
+      },
+      get chooserOpen() {
+        return session.chooserOpen;
+      },
+      set chooserOpen(value) {
+        session.chooserOpen = value;
+      },
+      checkIntent: (intent) => session.checkIntent(intent),
+      releaseOwnership: (intent) => session.releaseOwnership(intent),
+    };
+  }
+  private get connectionIdentity(): ConnectionHost['identity'] {
+    const session = this;
+    return {
+      get lastAuthorizedId() {
+        return session.lastAuthorizedId;
+      },
+      set lastAuthorizedId(value) {
+        session.lastAuthorizedId = value;
+      },
+      get connectionEpoch() {
+        return session.connectionEpoch;
+      },
+      set connectionEpoch(value) {
+        session.connectionEpoch = value;
+      },
+      get droidName() {
+        return session.droidName;
+      },
+      set droidName(value) {
+        session.droidName = value;
+      },
+      get droidId() {
+        return session.droidId;
+      },
+      set droidId(value) {
+        session.droidId = value;
+      },
+      get droidHardwareId() {
+        return session.droidHardwareId;
+      },
+      set droidHardwareId(value) {
+        session.droidHardwareId = value;
+      },
+    };
+  }
+  adoptControllerRuntimePolicy() {
+    return this.connection.adoptControllerRuntimePolicy();
+  }
+  protected captureControllerPacket(
+    controller: R2Controller,
+    packet: import('../../core/protocol.ts').Packet,
+  ) {
+    return this.connection.captureControllerPacket(controller, packet);
+  }
+  connect(services: string[]) {
+    return this.connection.connect(services);
+  }
+  authorizedDroids() {
+    return this.connection.authorizedDroids();
+  }
+  reconnectDroid(id: string, services: string[]) {
+    return this.connection.reconnectDroid(id, services);
+  }
+  protected openConnection(services: string[], intent: number, authorizedId?: string) {
+    return this.connection.openConnection(services, intent, authorizedId);
+  }
+  protected closeConnection(intent: number) {
+    return this.connection.closeConnection(intent);
+  }
+  disconnect() {
+    return this.connection.disconnect();
+  }
   private maintenanceTimer?: ReturnType<typeof setInterval>;
   private maintenanceBusy = false;
-  private lastConnectionReply?: {at: number; epoch: number};
+  private lastConnectionReply?: { at: number; epoch: number };
   private batteryService?: SessionBattery;
   protected get sessionBattery() {
     return (this.batteryService ??= new SessionBattery({
@@ -49,7 +242,7 @@ export abstract class SessionState {
         load: () => this.options.preferences.load(BATTERY_PROFILING_KEY),
         save: (value, expected) => {
           if (this.options.preferences.load(BATTERY_PROFILING_KEY) !== expected)
-            throw Error("Battery profiling data changed in another session");
+            throw Error('Battery profiling data changed in another session');
           return this.options.preferences.save(BATTERY_PROFILING_KEY, value);
         },
       },
@@ -61,13 +254,13 @@ export abstract class SessionState {
   private batteryObservationAllowed() {
     return (
       !!this.controller &&
-      this.controller.state === "ready" &&
+      this.controller.state === 'ready' &&
       !this.controller.hasOngoingActivity &&
-      this.snapshot.state === "ready" &&
+      this.snapshot.state === 'ready' &&
       !this.focusPaused &&
       !this.stopping &&
       !this.sensorApplying &&
-      this.controller.serviceState === "locked" &&
+      this.controller.serviceState === 'locked' &&
       !this.controller.serviceTransitionPending &&
       !this.manualMotion.active &&
       !this.activity.snapshot.source
@@ -79,15 +272,15 @@ export abstract class SessionState {
   protected bindBatteryProfiling() {
     this.sessionBattery.bind(this.droidId, this.droidHardwareId, this.droidName);
   }
-  protected captureProfileResponse(packet: import("../../core/protocol.ts").Packet) {
-    this.lastConnectionReply = {at: Date.now(), epoch: this.connectionEpoch};
+  protected captureProfileResponse(packet: import('../../core/protocol.ts').Packet) {
+    this.lastConnectionReply = { at: Date.now(), epoch: this.connectionEpoch };
     this.sessionBattery.response(packet);
     if (packet.did === 19 && packet.cid === 3 && packet.data.length === 2)
       this.publish({
         battery: batteryResponse(packet.data),
         cockpitReadings: {
           ...this.snapshot.cockpitReadings,
-          "battery.volts": { value: (packet.data[0] * 256 + packet.data[1]) / 100, at: Date.now() },
+          'battery.volts': { value: (packet.data[0] * 256 + packet.data[1]) / 100, at: Date.now() },
         },
       });
   }
@@ -100,7 +293,7 @@ export abstract class SessionState {
   selectBatteryProfilingDevice(key: string) {
     if (this.controller)
       throw Error(
-        "Droid selection is available after disconnecting. The connected identity always owns collection.",
+        'Droid selection is available after disconnecting. The connected identity always owns collection.',
       );
     this.sessionBattery.model.selectOffline(key);
     this.publish({});
@@ -135,10 +328,12 @@ export abstract class SessionState {
     await this.sessionBattery.model.flush();
     return this.sessionBattery.model.export();
   }
-  /** Successful command replies maintain connection liveness. An idle link uses
-   * a fallback ping that cannot renew motion ownership or wake a sleeping droid. */
+  /**
+   * Successful command replies maintain connection liveness. An idle link uses
+   * a fallback ping that cannot renew motion ownership or wake a sleeping droid.
+   */
   ensureConnectionMaintenance() {
-    if (!this.controller || !["ready", "paused"].includes(this.snapshot.state)) {
+    if (!this.controller || !['ready', 'paused'].includes(this.snapshot.state)) {
       clearInterval(this.maintenanceTimer);
       this.maintenanceTimer = undefined;
       return;
@@ -147,55 +342,59 @@ export abstract class SessionState {
     this.maintenanceTimer = setInterval(() => void this.maintainConnection(), 30000);
     (this.maintenanceTimer as unknown as { unref?: () => void }).unref?.();
   }
-  private async maintainConnection() {
-    const controller = this.controller;
-    if (
-      this.maintenanceBusy ||
-      !controller ||
-      controller.state !== "ready" ||
-      !["ready", "paused"].includes(this.snapshot.state) ||
-      this.stopping ||
-      this.sensorApplying ||
-      controller.serviceState !== "locked" ||
-      controller.serviceTransitionPending ||
-      this.manualMotion.active ||
-      this.activity.snapshot.source
-    )
-      return;
-    this.maintenanceBusy = true;
-    const metadata = { type: "command" as const, did: 16, cid: 0, data: [] as number[] };
-    const reply = this.lastConnectionReply;
-    const age = reply ? Date.now() - reply.at : Infinity;
-    const needsPing = reply?.epoch !== this.connectionEpoch || age < 0 || age >= 30000;
-    try {
-      if (needsPing) {
-        this.telemetry.emit({ ...metadata, phase: "requested" });
-        await controller.command(commands.ping());
-        this.telemetry.emit({ ...metadata, phase: "acknowledged" });
-      }
-      await this.sessionBattery.poll();
-    } catch (error) {
-      this.telemetry.emit({ ...metadata, phase: "failed", error: String(error) });
-      this.recordLifecycle("keepalive-failed", String(error));
-      if (this.controller === controller && this.snapshot.state === "failed")
-        await this.stop(true).catch(() => {});
-    } finally {
-      this.maintenanceBusy = false;
-    }
+  private maintainConnection() {
+    const session = this;
+    return maintainConnection({
+      get controller() {
+        return session.controller;
+      },
+      get state() {
+        return session.snapshot.state;
+      },
+      get stopping() {
+        return session.stopping;
+      },
+      get sensorApplying() {
+        return session.sensorApplying;
+      },
+      get manualActive() {
+        return session.manualMotion.active;
+      },
+      get activitySource() {
+        return session.activity.snapshot.source;
+      },
+      get lastConnectionReply() {
+        return session.lastConnectionReply;
+      },
+      get connectionEpoch() {
+        return session.connectionEpoch;
+      },
+      get telemetry() {
+        return session.telemetry;
+      },
+      get maintenanceBusy() {
+        return session.maintenanceBusy;
+      },
+      set maintenanceBusy(value) {
+        session.maintenanceBusy = value;
+      },
+      pollBattery: () => session.sessionBattery.poll(),
+      recordLifecycle: (event, detail) => session.recordLifecycle(event, detail),
+      stop: (preserveConnection) => session.stop(preserveConnection),
+    });
   }
   private lifecycleWrites: Promise<void> = Promise.resolve();
   protected recordLifecycle(event: string, detail: string) {
-    // Lifecycle entries omit the high-rate sensor stream; failed writes cannot
-    // interrupt safety or transport cleanup.
+    // Queue lifecycle history without awaiting storage, and contain persistence errors.
     const entry = { at: new Date().toISOString(), event, detail, epoch: this.connectionEpoch };
     this.lifecycleWrites = this.lifecycleWrites
       .then(() => {
         const previous = JSON.parse(
-          this.options.preferences.load("connection.lifecycle.v1") || "[]",
+          this.options.preferences.load('connection.lifecycle.v1') || '[]',
         );
         const entries = Array.isArray(previous) ? previous.slice(-63) : [];
         entries.push(entry);
-        return this.options.preferences.save("connection.lifecycle.v1", JSON.stringify(entries));
+        return this.options.preferences.save('connection.lifecycle.v1', JSON.stringify(entries));
       })
       .catch(() => {});
   }
@@ -211,22 +410,27 @@ export abstract class SessionState {
   protected attitudeAttemptEpoch?: number;
   protected get attitudeSchema() {
     return sensorSchemaFor([
-      { fields: ["attitude.pitch", "attitude.roll", "attitude.yaw"], intervalMs: routineTelemetryIntervalMs },
+      {
+        fields: ['attitude.pitch', 'attitude.roll', 'attitude.yaw'],
+        intervalMs: routineTelemetryIntervalMs,
+      },
     ])!;
   }
-  /** Re-enable only the exact schema installed on this transport. STOP never
-   * changes firmware masks; explicit stream commands invalidate this proof. */
+  /**
+   * Re-enable only the exact schema installed on this transport. STOP never
+   * changes firmware masks; explicit stream commands invalidate the recorded schema.
+   */
   resumeAttitudeTelemetry() {
     if (
       this.attitudeEpoch !== this.connectionEpoch ||
-      this.snapshot.state !== "ready" ||
+      this.snapshot.state !== 'ready' ||
       this.focusPaused ||
       this.stopping ||
       this.sensorApplying ||
-      this.snapshot.serviceState !== "locked"
+      this.snapshot.serviceState !== 'locked'
     )
       return;
-    if (this.sensorSession.snapshot.status.startsWith("streaming")) return;
+    if (this.sensorSession.snapshot.status.startsWith('streaming')) return;
     this.sensorSession.enable(
       this.cockpitSchemaEpoch === this.connectionEpoch
         ? { ...cockpitSchema, intervalMs: this.cockpitIntervalMs }
@@ -263,8 +467,8 @@ export abstract class SessionState {
     };
     this.snapshot = {
       connectionEpoch: 0,
-      state: "disconnected",
-      detail: options.initialDetail ?? "Choose a droid to begin.",
+      state: 'disconnected',
+      detail: options.initialDetail ?? 'Choose a droid to begin.',
       packets: [],
       batteryProfiling: this.sessionBattery.model.summary,
     };
@@ -276,7 +480,11 @@ export abstract class SessionState {
     this.activity = new SessionActivity(() => this.publish({}));
     this.driveLoop = new SessionDrive({
       arm: () => this.armMotion(),
-      allowed: () => this.snapshot.state === "ready" && !this.focusPaused && !this.stopping && !this.controller?.driveStopUnconfirmed,
+      allowed: () =>
+        this.snapshot.state === 'ready' &&
+        !this.focusPaused &&
+        !this.stopping &&
+        !this.controller?.driveStopUnconfirmed,
       send: (command) => this.executeManual(command),
       release: () => this.releaseDrive(),
       failed: (error) => {
@@ -286,10 +494,10 @@ export abstract class SessionState {
       },
     });
   }
-  readonly importLocalJson?: SessionHooks["importLocalJson"];
-  readonly importLocalJsonFiles?: SessionHooks["importLocalJsonFiles"];
-  readonly exportLocalJson?: SessionHooks["exportLocalJson"];
-  readonly hashLocalText?: SessionHooks["hashLocalText"];
+  readonly importLocalJson?: SessionHooks['importLocalJson'];
+  readonly importLocalJsonFiles?: SessionHooks['importLocalJsonFiles'];
+  readonly exportLocalJson?: SessionHooks['exportLocalJson'];
+  readonly hashLocalText?: SessionHooks['hashLocalText'];
   protected experiences = new Map<string, ExperienceHandle>();
   protected options: SessionOptions;
   protected hooks: SessionHooks;
@@ -307,10 +515,11 @@ export abstract class SessionState {
   protected snapshot: AppSnapshot;
   protected listeners = new Set<(snapshot: AppSnapshot) => void>();
   protected publish(change: Partial<AppSnapshot>) {
-    if (change.state === "disconnected") change = { ...change, unsupportedStopModes: [], stopFailure: undefined };
-    if (change.state === "failed") {
+    if (change.state === 'disconnected')
+      change = { ...change, unsupportedStopModes: [], stopFailure: undefined };
+    if (change.state === 'failed') {
       this.sensorIntent++;
-      this.sensorManager.cancel("stale · connection failed");
+      this.sensorManager.cancel('stale · connection failed');
       change = { ...change, sensors: this.sensorSession.snapshot };
     }
     const previous = this.snapshot;
@@ -324,12 +533,12 @@ export abstract class SessionState {
         observationError: this.sessionBattery.readError,
         observationStatus:
           this.sessionBattery.model.needsPolling && !this.sessionBattery.quiet()
-            ? "Waiting for a quiet, ready controller. Ongoing or unknown firmware activity must be stopped and its release confirmed, for example by changing controller screens."
+            ? 'Waiting for a quiet, ready controller. Ongoing or unknown firmware activity must be stopped and its release confirmed, for example by changing controller screens.'
             : undefined,
       },
       batteryStateReading: this.sessionBattery.model.reportedState,
       batteryEstimate:
-        (change.state ?? this.snapshot.state) === "ready"
+        (change.state ?? this.snapshot.state) === 'ready'
           ? this.sessionBattery.model.estimate()
           : undefined,
       sensorPlan: this.sensorManager.plan,
@@ -337,9 +546,9 @@ export abstract class SessionState {
     };
     if (this.controller) this.controller.parked = this.snapshot.parked === true;
     if (previous.state !== this.snapshot.state) {
-      this.recordLifecycle(this.snapshot.state, this.snapshot.detail ?? "");
+      this.recordLifecycle(this.snapshot.state, this.snapshot.detail ?? '');
       this.telemetry.emit({
-        type: "connection",
+        type: 'connection',
         state: this.snapshot.state,
         detail: this.snapshot.detail,
       });
@@ -353,14 +562,14 @@ export abstract class SessionState {
         previous.sensors?.schemaEpoch !== sensors.schemaEpoch)
     )
       this.telemetry.emit({
-        type: "stream-status",
+        type: 'stream-status',
         status: sensors.status,
         invalid: sensors.invalid,
         intervalMs: sensors.intervalMs,
         schemaEpoch: sensors.schemaEpoch,
       });
     this.wheelGate.observe(this.snapshot);
-    if (previous.state === "ready" && this.snapshot.state !== "ready" && !this.stopping)
+    if (previous.state === 'ready' && this.snapshot.state !== 'ready' && !this.stopping)
       this.cancelLocalSources();
     this.store.update(this.snapshot, {
       droidName: this.droidName,
@@ -390,12 +599,15 @@ export abstract class SessionState {
   }
   protected checkIntent(intent: number) {
     if (intent !== this.sensorIntent)
-      throw new Error("Sensor setup canceled by connection or STOP.");
+      throw new Error('Sensor setup canceled by connection or STOP.');
   }
 
+  protected connectionFailed() {
+    return this.snapshot.state === 'failed';
+  }
   protected requireReady() {
-    if (this.snapshot.state !== "ready" || this.focusPaused || this.stopping)
-      throw new Error("Droid is not ready");
+    if (this.snapshot.state !== 'ready' || this.focusPaused || this.stopping)
+      throw new Error('Droid is not ready');
     this.hooks.assertReady?.();
   }
   nativePulseEnded() {
@@ -406,6 +618,6 @@ export abstract class SessionState {
     this.sensorIntent++;
     this.sensorManager.cancel();
     this.cancelLocalSources();
-    this.publish({ state: "failed", detail: reason });
+    this.publish({ state: 'failed', detail: reason });
   }
 }

@@ -1,20 +1,20 @@
-import React, {useEffect, useRef, useState} from 'react';
-import {View, Platform} from 'react-native';
-import {HudPanel, HudButton} from '../components/Hud.tsx';
-import {HudText} from '../theme/Theme.tsx';
-import type {AppPort} from '../session/types.ts';
-import {compileNordicInlineLedRecipe} from '../../core/ramRecipe.ts';
-import {exampleDeviceLights, parseDeviceLightFile} from '../../core/deviceLightFiles.ts';
-import type {DeviceLightFile} from '../../core/deviceLightFiles.ts';
+import React, { useEffect, useRef, useState } from 'react';
+import { View, Platform } from 'react-native';
+import { HudPanel, HudButton } from '../components/Hud.tsx';
+import { HudText } from '../theme/Theme.tsx';
+import type { AppPort } from '../session/types.ts';
+import { compileNordicInlineLedRecipe } from '../../core/ramRecipe.ts';
+import { exampleDeviceLights, parseDeviceLightFile } from '../../core/deviceLightFiles.ts';
+import type { DeviceLightFile } from '../../core/deviceLightFiles.ts';
 const preference = 'device.light-recipe.v1';
-export function DeviceRamPanel({port, ready}: {port: AppPort; ready: boolean}) {
-  const [open, setOpen] = useState(false),
-    [busy, setBusy] = useState(false),
-    [message, setMessage] = useState('');
+export function DeviceRamPanel({ port, ready }: { port: AppPort; ready: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
   const [recipe, setRecipe] = useState(() => {
     try {
       return parseDeviceLightFile(
-        port.loadPreference(preference) || JSON.stringify(exampleDeviceLights)
+        port.loadPreference(preference) || JSON.stringify(exampleDeviceLights),
       );
     } catch {
       return exampleDeviceLights;
@@ -28,9 +28,9 @@ export function DeviceRamPanel({port, ready}: {port: AppPort; ready: boolean}) {
     () => () => {
       importGeneration.current++;
     },
-    []
+    [],
   );
-  const compact = {minHeight: 34, paddingVertical: 5, paddingHorizontal: 10};
+  const compact = { minHeight: 34, paddingVertical: 5, paddingHorizontal: 10 };
   const cancelReview = () => {
     importGeneration.current++;
     setReview(undefined);
@@ -57,7 +57,7 @@ export function DeviceRamPanel({port, ready}: {port: AppPort; ready: boolean}) {
       const text = JSON.stringify(recipe, null, 2);
       if (port.exportLocalJson) await port.exportLocalJson('droid-light-protocol.json', text);
       else if (Platform.OS === 'web') {
-        const url = URL.createObjectURL(new Blob([text], {type: 'application/json'}));
+        const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
         const link = document.createElement('a');
         link.href = url;
         link.download = 'droid-light-protocol.json';
@@ -71,11 +71,19 @@ export function DeviceRamPanel({port, ready}: {port: AppPort; ready: boolean}) {
   };
   const run = async () => {
     setBusy(true);
-    setMessage(port.demoActive!==undefined?'OFFLINE · previewing light protocol timing…':'Preparing on-droid lights…');
+    setMessage(
+      port.demoActive !== undefined
+        ? 'OFFLINE · previewing light protocol timing…'
+        : 'Preparing on-droid lights…',
+    );
     try {
       if (!port.runDeviceLightRecipe) throw Error('Device-RAM execution unavailable');
       await port.runDeviceLightRecipe(recipe);
-      setMessage(port.demoActive!==undefined?'OFFLINE · light protocol preview ended.':'Light protocol ended; cancellation acknowledged.');
+      setMessage(
+        port.demoActive !== undefined
+          ? 'OFFLINE · light protocol preview ended.'
+          : 'Light protocol ended; cancellation acknowledged.',
+      );
     } catch (error) {
       setMessage(String(error));
     } finally {
@@ -103,7 +111,7 @@ export function DeviceRamPanel({port, ready}: {port: AppPort; ready: boolean}) {
     }
   };
   return (
-    <HudPanel style={{padding: 10, gap: 8}}>
+    <HudPanel style={{ padding: 10, gap: 8 }}>
       <HudButton
         style={compact}
         label={open ? 'Hide on-droid protocol' : 'On-droid protocol'}
@@ -115,11 +123,11 @@ export function DeviceRamPanel({port, ready}: {port: AppPort; ready: boolean}) {
             {recipe.name} · {recipe.frames.length} frames ·{' '}
             {(compileNordicInlineLedRecipe(recipe).durationMs / 1000).toFixed(1)} s
           </HudText>
-          <HudText muted style={{fontSize: 12}}>
+          <HudText muted style={{ fontSize: 12 }}>
             Light frames run on the droid’s Nordic processor. Keep this controller in the
             foreground. Motion, sound and mixed actions use the local protocol below.
           </HudText>
-          <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 6}}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             <HudButton
               style={compact}
               label="Run light protocol"
@@ -164,13 +172,13 @@ export function DeviceRamPanel({port, ready}: {port: AppPort; ready: boolean}) {
                     const file = event.target.files?.[0];
                     void read(() => (file ? file.text() : Promise.resolve(undefined)));
                     event.target.value = '';
-                  }
-                })
+                  },
+                }),
               )}
             </View>
           )}
           {review && (
-            <View style={{gap: 5}}>
+            <View style={{ gap: 5 }}>
               <HudText>
                 Review: {review.name} · {review.frames.length} frames
               </HudText>
@@ -183,14 +191,14 @@ export function DeviceRamPanel({port, ready}: {port: AppPort; ready: boolean}) {
               <HudButton style={compact} label="Cancel file review" onPress={cancelReview} />
             </View>
           )}
-          <HudText muted style={{fontSize: 11}}>
+          <HudText muted style={{ fontSize: 11 }}>
             JSON: version, name, frames. Each frame has atMs, transitionMs (80+), and controls:
             front R/G/B, rear R/G/B, projector, readouts (0–255). These are firmware animation
             controls; fades and color mixing differ from direct light settings. Export the example
             to edit. Maximum 65.5 seconds; Nordic 7.0.101 required.
           </HudText>
           {!!message && (
-            <HudText accessibilityLiveRegion="polite" style={{fontSize: 12}}>
+            <HudText accessibilityLiveRegion="polite" style={{ fontSize: 12 }}>
               {message}
             </HudText>
           )}

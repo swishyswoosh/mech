@@ -29,8 +29,13 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: |
+            package-lock.json
             android/package-lock.json
             web/package-lock.json
+      - name: Check source formatting
+        run: |
+          npm ci
+          npm run format:check
       - name: Check binary assets
         run: npm run check:lfs
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -53,7 +58,18 @@ jobs:
           npm run test:native
           npm run typecheck
           npm run typecheck:service
+          npm run typecheck:tests
           npm run build:web
+      - name: Check Python formatting
+        run: |
+          python3 -m pip install ruff==0.17.7
+          ruff format --check scripts/test-native.py service
+          ruff check --select F401,F841,E701,E702 scripts/test-native.py service
+      - name: Check Kotlin formatting
+        working-directory: android
+        run: ./gradlew -p buildSrc checkKotlinFormat --no-daemon --console=plain
+      - name: Check Groovy formatting
+        run: npm run format:groovy:check
       - name: Set up Android SDK
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
@@ -81,3 +97,12 @@ jobs:
           assert "package: name='app.droid.mech'" in metadata
           assert "minSdkVersion:'26'" in metadata
           assert "launchable-activity: name='app.droid.mech.MainActivity'" in metadata
+
+  swift-format:
+    name: Check Swift formatting
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: xcrun swift-format lint --strict --configuration .swift-format desktop/BluetoothEngine.swift

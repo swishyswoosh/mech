@@ -1,43 +1,43 @@
-import type { SafetyState } from "../session/types.ts";
+import type { SafetyState } from '../session/types.ts';
 export type Route =
-  | "launch"
-  | "home"
-  | "cockpit"
-  | "sounds"
-  | "dome"
-  | "animations"
-  | "lights"
-  | "paths"
-  | "experiences"
-  | "settings"
-  | "depot";
+  | 'launch'
+  | 'home'
+  | 'cockpit'
+  | 'sounds'
+  | 'dome'
+  | 'animations'
+  | 'lights'
+  | 'paths'
+  | 'experiences'
+  | 'settings'
+  | 'depot';
 export type Destination = { panel: string; subpage?: string; group?: string };
 export const destinations: Partial<Record<Route, Destination>> = {
-  paths: { panel: "Paths & Patrol" },
-  cockpit: { panel: "Fine Control", subpage: "Drive" },
-  sounds: { panel: "Actions", group: "Sounds" },
-  dome: { panel: "Fine Control", subpage: "Dome" },
-  animations: { panel: "Actions", group: "Emote" },
-  lights: { panel: "Fine Control", subpage: "Lights" },
-  experiences: { panel: "Experiences" },
-  settings: { panel: "Settings" },
-  depot: { panel: "Diagnostics" },
+  paths: { panel: 'Paths & Patrol' },
+  cockpit: { panel: 'Fine Control', subpage: 'Drive' },
+  sounds: { panel: 'Actions', group: 'Sounds' },
+  dome: { panel: 'Fine Control', subpage: 'Dome' },
+  animations: { panel: 'Actions', group: 'Emote' },
+  lights: { panel: 'Fine Control', subpage: 'Lights' },
+  experiences: { panel: 'Experiences' },
+  settings: { panel: 'Settings' },
+  depot: { panel: 'Diagnostics' },
 };
 /** Route changes cannot replace the transport or bypass an in-flight service exit. */
 export class Navigator {
-  route: Route = "launch";
+  route: Route = 'launch';
   private busy = false;
   private generation = 0;
   private epoch = -1;
   private readyEpoch = -1;
-  private state = "disconnected";
+  private state = 'disconnected';
   private listeners = new Set<() => void>();
   private actions: {
     release: () => Promise<void>;
     leaveService: () => Promise<void>;
     onRoute?: (route: Route) => void;
   };
-  constructor(actions: Navigator["actions"]) {
+  constructor(actions: Navigator['actions']) {
     this.actions = actions;
   }
   subscribe = (listener: () => void) => {
@@ -70,39 +70,36 @@ export class Navigator {
   }
   connection(state: string, epoch: number) {
     const changed = this.state !== state || this.epoch !== epoch;
-    const newReady = ["ready", "paused"].includes(state) && this.readyEpoch !== epoch;
+    const newReady = ['ready', 'paused'].includes(state) && this.readyEpoch !== epoch;
     if (newReady) this.readyEpoch = epoch;
     this.state = state;
     this.epoch = epoch;
     if (newReady) {
       this.generation++;
-      this.publish("home");
-    } else if (
-      changed &&
-      ["disconnected", "sleeping", "awaiting-restart"].includes(state)
-    ) {
+      this.publish('home');
+    } else if (changed && ['disconnected', 'sleeping', 'awaiting-restart'].includes(state)) {
       this.generation++;
-      this.publish("launch");
+      this.publish('launch');
     }
   }
 }
 export function statusLabel(state: SafetyState, activity: string): string {
   switch (state) {
-    case "ready-disarmed":
-      return "READY";
-    case "armed":
-      return "ARMED";
-    case "busy":
-      return `BUSY${activity ? " · " + activity.toUpperCase() : ""}`;
-    case "paused":
-      return "PAUSED";
-    case "stopping":
-      return "STOPPING";
-    case "failed":
-      return "ERROR";
-    case "connecting":
-      return "CONNECTING";
+    case 'ready-disarmed':
+      return 'READY';
+    case 'armed':
+      return 'ARMED';
+    case 'busy':
+      return `BUSY${activity ? ' · ' + activity.toUpperCase() : ''}`;
+    case 'paused':
+      return 'PAUSED';
+    case 'stopping':
+      return 'STOPPING';
+    case 'failed':
+      return 'ERROR';
+    case 'connecting':
+      return 'CONNECTING';
     default:
-      return "OFFLINE";
+      return 'OFFLINE';
   }
 }

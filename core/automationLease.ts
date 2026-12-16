@@ -7,7 +7,7 @@ let nextSourceId = 0;
 export function validateSourceLeasePort(port: SourceLeasePort) {
   const hooks = [port.acquireSourceLease, port.renewSourceLease, port.releaseSourceLease];
   if (hooks.some(Boolean) && !hooks.every(Boolean))
-    throw new Error("Source safety lease is unavailable; reconnect before running local activity.");
+    throw new Error('Source safety lease is unavailable; reconnect before running local activity.');
 }
 /** A scheduler-owned renewal loop. Generic app heartbeats never touch this source. */
 export class SchedulerSourceLease {
@@ -53,8 +53,10 @@ export class SchedulerSourceLease {
     if (this.port.acquireSourceLease && !this.externalPulse) this.schedule();
     return true;
   }
-  /** External schedulers call this only after actual progress; blocked command
-   * responses cannot be kept alive by an independent background renewal timer. */
+  /**
+   * External schedulers call this only after actual progress; blocked command
+   * responses cannot be kept alive by an independent background renewal timer.
+   */
   pulse(): boolean {
     if (this.closed || !this.started) return false;
     if (!this.valid()) {
@@ -63,7 +65,7 @@ export class SchedulerSourceLease {
     }
     const elapsed = performance.now() - this.lastRenewAt;
     if (elapsed >= 250) {
-      this.abandon(new Error("Source scheduler lease expired; stale renewal rejected."));
+      this.abandon(new Error('Source scheduler lease expired; stale renewal rejected.'));
       return false;
     }
     if (this.externalPulse && elapsed < 50) return true;

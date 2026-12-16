@@ -1,0 +1,17 @@
+plugins {
+  id 'com.diffplug.spotless' version '8.12.0'
+}
+repositories {
+  mavenCentral()
+}
+spotless {
+  groovy {
+    target 'android/buildSrc/src/**/*.groovy', 'test/android/buildsrc/**/*.groovy'
+    greclipse().configFile('scripts/format-groovy/greclipse.properties')
+  }
+  groovyGradle {
+    target 'android/*.gradle', 'android/app/build.gradle', 'android/buildSrc/build.gradle',
+      'scripts/format-groovy/*.gradle', 'settings.gradle'
+    greclipse().configFile('scripts/format-groovy/greclipse.properties')
+  }
+}

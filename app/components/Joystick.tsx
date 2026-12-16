@@ -1,16 +1,9 @@
-import { useColors } from "../theme/useColors.ts";
-import React, { useEffect, useRef, useState } from "react";
-import { Platform, View } from "react-native";
-import { FloatingJoystick } from "../cockpit/controlModels.ts";
-import { NativeDriveControls } from "../platform/NativeInputs";
-import Svg, {
-  Circle,
-  Line,
-  Path,
-  Defs,
-  RadialGradient,
-  Stop,
-} from "react-native-svg";
+import { useColors } from '../theme/useColors.ts';
+import React, { useEffect, useRef, useState } from 'react';
+import { Platform, View } from 'react-native';
+import { FloatingJoystick } from '../cockpit/controlModels.ts';
+import { NativeDriveControls } from '../platform/NativeInputs';
+import Svg, { Circle, Line, Path, Defs, RadialGradient, Stop } from 'react-native-svg';
 type Props = {
   enabled: boolean;
   size?: number;
@@ -40,77 +33,81 @@ export function Joystick(props: Props) {
     try {
       if (id !== undefined && el.current?.hasPointerCapture(id))
         el.current.releasePointerCapture(id);
-    } catch {}
+    } catch {
+      // A lost browser pointer must not prevent releasing the drive intent below.
+    }
     if (started.current && notify) latest.current.onRelease();
     started.current = false;
     setVisual((v) => ({ ...v, active: false, dx: 0, dy: 0 }));
   };
-  useEffect(
-    () => props.registerCancel(() => release(false)),
-    [props.registerCancel],
-  );
+  useEffect(() => props.registerCancel(() => release(false)), [props.registerCancel]);
   useEffect(() => {
     if (!props.enabled) release();
   }, [props.enabled]);
   useEffect(() => {
-    if (Platform.OS !== "web") return;
+    if (Platform.OS !== 'web') return;
     const blur = () => release();
-    window.addEventListener("blur", blur);
+    window.addEventListener('blur', blur);
     return () => {
-      window.removeEventListener("blur", blur);
+      window.removeEventListener('blur', blur);
       release();
     };
   }, []);
   const commandedSpeed = visual.active
     ? Math.min(1, Math.hypot(visual.dx, visual.dy) / 70) * (props.speed / 100)
     : 0;
-  if (Platform.OS === "android")
+  if (Platform.OS === 'android')
     return (
       <NativeDriveControls
         cockpit
         driveEnabled={props.enabled}
         speedPercent={props.speed}
-        style={{ height: size, width: size, alignSelf:"center" }}
+        style={{ height: size, width: size, alignSelf: 'center' }}
         onControlChange={({ nativeEvent: e }) => {
-          if (e.kind === "start") started.current = props.onBegin();
-          else if (e.kind === "move" && started.current)
-            props.onMove([e.x, e.y]);
-          else if (e.kind === "release") release();
+          if (e.kind === 'start') started.current = props.onBegin();
+          else if (e.kind === 'move' && started.current) props.onMove([e.x, e.y]);
+          else if (e.kind === 'release') release();
         }}
       />
     );
   return (
-    <View style={{ height: size, width: "100%", position: "relative" }}>
+    <View style={{ height: size, width: '100%', position: 'relative' }}>
       {React.createElement(
-        "button",
+        'button',
         {
           ref: el,
-          type: "button",
+          type: 'button',
           disabled: !props.enabled,
-          "aria-label": "Drive joystick; drag inside circle, release to stop",
+          'aria-label': 'Drive joystick; drag inside circle, release to stop',
           style: {
-            position: "absolute",
-            left: "50%",
+            position: 'absolute',
+            left: '50%',
             top: 0,
-            transform: "translateX(-50%)",
+            transform: 'translateX(-50%)',
             width: size,
             height: size,
-            clipPath: "circle(47.159% at 50% 50%)",
-            border: "none",
+            clipPath: 'circle(47.159% at 50% 50%)',
+            border: 'none',
             borderRadius: 16,
-            background: "transparent",
+            background: 'transparent',
             padding: 0,
             color: colors.primary,
-            touchAction: "none",
-            userSelect: "none",
-            overflow: "visible",
+            touchAction: 'none',
+            userSelect: 'none',
+            overflow: 'visible',
             opacity: props.enabled ? 1 : 0.5,
           },
           onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => {
-            if (!props.enabled || e.button !== 0 || pad.pointer !== undefined)
+            if (!props.enabled || e.button !== 0 || pad.pointer !== undefined) return;
+            const bounds = e.currentTarget.getBoundingClientRect();
+            if (
+              Math.hypot(
+                e.clientX - bounds.left - bounds.width / 2,
+                e.clientY - bounds.top - bounds.height / 2,
+              ) >
+              (Math.min(bounds.width, bounds.height) * 83) / 176
+            )
               return;
-            const bounds=e.currentTarget.getBoundingClientRect();
-            if(Math.hypot(e.clientX-bounds.left-bounds.width/2,e.clientY-bounds.top-bounds.height/2)>Math.min(bounds.width,bounds.height)*83/176)return;
             const point = pad.begin(e.pointerId, e.clientX, e.clientY);
             if (!point) return;
             try {
@@ -151,9 +148,9 @@ export function Joystick(props: Props) {
         <View
           pointerEvents="none"
           style={{
-            position: "absolute",
-            left: "50%",
-            top: "50%",
+            position: 'absolute',
+            left: '50%',
+            top: '50%',
             width: size,
             height: size,
             transform: [{ translateX: -size / 2 }, { translateY: -size / 2 }],
@@ -162,11 +159,7 @@ export function Joystick(props: Props) {
           <Svg viewBox="0 0 176 176" width={size} height={size}>
             <Defs>
               <RadialGradient id="stickHalo">
-                <Stop
-                  offset="0"
-                  stopColor={colors.primary}
-                  stopOpacity={0.14}
-                />
+                <Stop offset="0" stopColor={colors.primary} stopOpacity={0.14} />
                 <Stop offset="1" stopColor={colors.primary} stopOpacity={0} />
               </RadialGradient>
               <RadialGradient id="stickKnob" cx="38%" cy="32%" r="70%">
@@ -192,14 +185,7 @@ export function Joystick(props: Props) {
               strokeOpacity={0.22}
               strokeDasharray="3 5"
             />
-            <Circle
-              cx={88}
-              cy={88}
-              r={8}
-              fill="none"
-              stroke={colors.primary}
-              strokeOpacity={0.3}
-            />
+            <Circle cx={88} cy={88} r={8} fill="none" stroke={colors.primary} strokeOpacity={0.3} />
             <Path
               d="M88 8v10M88 158v10M8 88h10M158 88h10"
               stroke={colors.primary}

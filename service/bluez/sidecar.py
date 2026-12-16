@@ -1,4 +1,5 @@
 """Linux BlueZ GATT adapter. Only an explicit open request starts discovery."""
+
 import asyncio
 import contextlib
 import re
@@ -26,6 +27,7 @@ def validate_config(params):
 
 class ClientAdapter:
     """Normalize public Bleak notification callbacks to the private GATT contract."""
+
     def __init__(self, client):
         self.client = client
 
@@ -44,13 +46,20 @@ async def connect_backend(params, on_loss):
 
     timeout = params.get('timeoutMs', 20000) / 1000
     bluez = {'adapter': params.get('adapter', 'hci0')}
-    # Scan only for the administratively enrolled address, inside the open deadline.
-    device = await BleakScanner.find_device_by_address(params['address'], timeout=timeout, bluez=bluez)
+    # Find the enrolled address within the connection timeout.
+    device = await BleakScanner.find_device_by_address(
+        params['address'], timeout=timeout, bluez=bluez
+    )
     if device is None:
         raise RuntimeError('enrolled_device_unavailable')
     closing = False
-    client = BleakClient(device, bluez=bluez, timeout=timeout, pair=False,
-                         disconnected_callback=lambda _client: None if closing else on_loss())
+    client = BleakClient(
+        device,
+        bluez=bluez,
+        timeout=timeout,
+        pair=False,
+        disconnected_callback=lambda _client: None if closing else on_loss(),
+    )
 
     async def close():
         nonlocal closing

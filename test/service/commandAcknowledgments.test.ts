@@ -11,14 +11,18 @@ function fixture(id: string) {
   let intercept: ((packet: Packet) => boolean) | undefined;
   let closes = 0;
   const decoder = new PacketDecoder();
-  const reply = (packet: Packet, error = 0) => notify(encodePacket({
-    ...packet,
-    flags: 1,
-    error,
-    data: packet.did === 17 ? Uint8Array.of(0, 7, 0, 0, 0, 101) : Uint8Array.of(1, 2),
-  }));
+  const reply = (packet: Packet, error = 0) =>
+    notify(
+      encodePacket({
+        ...packet,
+        flags: 1,
+        error,
+        data: packet.did === 17 ? Uint8Array.of(0, 7, 0, 0, 0, 101) : Uint8Array.of(1, 2),
+      }),
+    );
   const transport: BleTransport = {
-    discover: async () => Object.values(UUIDS).map(characteristic => ({ service: 'fixture', characteristic })),
+    discover: async () =>
+      Object.values(UUIDS).map((characteristic) => ({ service: 'fixture', characteristic })),
     read: async () => Uint8Array.of(0, 0, 0, 0, 2, 0, 0, 0),
     subscribe: async (ref, listener) => {
       if (ref.characteristic === UUIDS.api) notify = listener;
@@ -31,19 +35,25 @@ function fixture(id: string) {
       }
     },
     emergencyWrite: async () => {},
-    disconnect: async () => { closes++; },
+    disconnect: async () => {
+      closes++;
+    },
   };
   const runtime = createDroidRuntime({
-    id, name: 'Fixture R2',
+    id,
+    name: 'Fixture R2',
     factory: { open: async () => ({ transport, id, name: 'Fixture R2' }) },
     preferences: { load: () => null, save: () => {} },
   });
   return {
-    runtime, reply,
-    get closes() { return closes; },
+    runtime,
+    reply,
+    get closes() {
+      return closes;
+    },
     hold(did: number, cid: number) {
-      return new Promise<Packet>(resolve => {
-        intercept = packet => {
+      return new Promise<Packet>((resolve) => {
+        intercept = (packet) => {
           if (packet.did !== did || packet.cid !== cid) return false;
           intercept = undefined;
           resolve(packet);
@@ -56,25 +66,32 @@ function fixture(id: string) {
 
 const cases = [
   { action: 'sound.play', parameters: { sound_id: 'sound:139' }, cid: 7 },
-  { action: 'lights.apply', parameters: { settings: { front_dome_red: 17, readouts: 45 } }, cid: 14 },
+  {
+    action: 'lights.apply',
+    parameters: { settings: { front_dome_red: 17, readouts: 45 } },
+    cid: 14,
+  },
 ];
 
 for (const { action, parameters, cid } of cases) {
-  test(`${action} reports only its matching acknowledged command`, async t => {
+  test(`${action} reports only its matching acknowledged command`, async (t) => {
     const f = fixture(t.name);
     t.after(() => f.runtime.dispose());
     await f.runtime.connect();
     await f.runtime.stop();
     const received = f.hold(26, cid);
     let settled = false;
-    const operation = f.runtime.execute(action, parameters).finally(() => { settled = true; });
+    const operation = f.runtime.execute(action, parameters).finally(() => {
+      settled = true;
+    });
     const command = await received;
     f.reply({ ...command, seq: (command.seq + 1) % 256 });
     await new Promise(setImmediate);
     assert.equal(settled, false, 'an unrelated reply cannot confirm this operation');
     f.reply(command);
     assert.deepEqual(await operation, {
-      state: 'dispatched', confirmation: 'ack',
+      state: 'dispatched',
+      confirmation: 'ack',
       evidence: { did: 26, cid, sequence: command.seq },
     });
     if (cid === 14) assert.deepEqual([...command.data], [0, 9, 17, 45]);
@@ -82,33 +99,43 @@ for (const { action, parameters, cid } of cases) {
     assert.equal(f.runtime.snapshot().safety.motionArmed, false);
   });
 
-  test(`${action} rejects a failed acknowledgment`, async t => {
+  test(`${action} rejects a failed acknowledgment`, async (t) => {
     const f = fixture(t.name);
     t.after(() => f.runtime.dispose());
     await f.runtime.connect();
     await f.runtime.stop();
     const received = f.hold(26, cid);
-    const rejected = assert.rejects(f.runtime.execute(action, parameters), (error: unknown) =>
-      error instanceof DroidResponseError && error.packet.did === 26 &&
-      error.packet.cid === cid && error.packet.error === 2);
+    const rejected = assert.rejects(
+      f.runtime.execute(action, parameters),
+      (error: unknown) =>
+        error instanceof DroidResponseError &&
+        error.packet.did === 26 &&
+        error.packet.cid === cid &&
+        error.packet.error === 2,
+    );
     f.reply(await received, 2);
     await rejected;
     assert.equal(f.closes, 0);
   });
 }
 
-test('HTTP sound and light operations retain matching acknowledgment evidence', async t => {
+test('HTTP sound and light operations retain matching acknowledgment evidence', async (t) => {
   const f = fixture('r2');
   const service = createService({
-    database: ':memory:', origins: [],
-    tokens: [{
-      id: 'fixture', sha256: createHash('sha256').update('fixture-token').digest('hex'),
-      scopes: ['read', 'operate', 'power', 'stop'], droids: ['r2'],
-    }],
+    database: ':memory:',
+    origins: [],
+    tokens: [
+      {
+        id: 'fixture',
+        sha256: createHash('sha256').update('fixture-token').digest('hex'),
+        scopes: ['read', 'operate', 'power', 'stop'],
+        droids: ['r2'],
+      },
+    ],
     droids: [{ id: 'r2', name: 'Fixture R2', runtime: f.runtime }],
   });
   t.after(() => service.close());
-  await new Promise<void>(resolve => service.server.listen(0, '127.0.0.1', resolve));
+  await new Promise<void>((resolve) => service.server.listen(0, '127.0.0.1', resolve));
   const address = service.server.address();
   assert.ok(address && typeof address === 'object');
   const base = `http://127.0.0.1:${address.port}/api/v1`;
@@ -118,7 +145,8 @@ test('HTTP sound and light operations retain matching acknowledgment evidence', 
       method: body ? 'POST' : 'GET',
       headers: {
         Authorization: 'Bearer fixture-token',
-        'Content-Type': 'application/json', 'Idempotency-Key': String(++key),
+        'Content-Type': 'application/json',
+        'Idempotency-Key': String(++key),
       },
       body: body ? JSON.stringify(body) : undefined,
     });
@@ -131,11 +159,14 @@ test('HTTP sound and light operations retain matching acknowledgment evidence', 
     for (let attempt = 0; attempt < 100; attempt++) {
       const operation = await request('/operations/' + id);
       if (!['accepted', 'running'].includes(operation.state)) return operation;
-      await new Promise(resolve => setTimeout(resolve, 10));
+      await new Promise((resolve) => setTimeout(resolve, 10));
     }
     throw Error('Service operation did not settle');
   };
-  assert.equal((await terminal((await start('connection.connect')).operation_id)).state, 'completed');
+  assert.equal(
+    (await terminal((await start('connection.connect')).operation_id)).state,
+    'completed',
+  );
   assert.equal((await terminal((await start('activity.stop')).operation_id)).state, 'completed');
 
   for (const { action, parameters, cid } of cases) {

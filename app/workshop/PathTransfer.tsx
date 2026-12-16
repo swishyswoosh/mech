@@ -1,10 +1,10 @@
-import React, { useEffect, useRef } from "react";
-import { Platform, View } from "react-native";
-import { HudPanel } from "../components/Hud.tsx";
-import { HudText } from "../theme/Theme.tsx";
-import { Field, CompactButton } from "./Controls.tsx";
-import { parsePathDraft, serializePathDraft } from "../../core/automation.ts";
-import type { PathEditor } from "./usePathEditor.ts";
+import { useEffect, useRef } from 'react';
+import { Platform, View } from 'react-native';
+import { HudPanel } from '../components/Hud.tsx';
+import { HudText } from '../theme/Theme.tsx';
+import { WorkshopField, CompactButton } from './Controls.tsx';
+import { parsePathDraft, serializePathDraft } from '../../core/automation.ts';
+import type { PathEditor } from './usePathEditor.ts';
 
 export function PathTransfer({ editor }: { editor: PathEditor }) {
   const {
@@ -51,8 +51,14 @@ export function PathTransfer({ editor }: { editor: PathEditor }) {
       <HudText kind="heading" style={{ fontSize: 16 }}>
         Path import & export
       </HudText>
-      <Field compact label="Path JSON" value={transfer} onChange={changeTransfer} multiline />
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+      <WorkshopField
+        compact
+        label="Path JSON"
+        value={transfer}
+        onChange={changeTransfer}
+        multiline
+      />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
         <CompactButton
           label="Review path import"
           text="Review import"
@@ -77,7 +83,7 @@ export function PathTransfer({ editor }: { editor: PathEditor }) {
           onPress={() =>
             attempt(() => {
               changeTransfer(serializePathDraft(draft()));
-              onMessage("Path JSON prepared. Save JSON file explicitly to write it.");
+              onMessage('Path JSON prepared. Save JSON file explicitly to write it.');
             })
           }
         />
@@ -89,19 +95,19 @@ export function PathTransfer({ editor }: { editor: PathEditor }) {
             attempt(() => {
               const text = serializePathDraft(parsePathDraft(transfer));
               if (port.exportLocalJson)
-                void port.exportLocalJson("r2-path.json", text).then(
-                  () => onMessage("Path JSON file saved."),
+                void port.exportLocalJson('r2-path.json', text).then(
+                  () => onMessage('Path JSON file saved.'),
                   (error) => onMessage(String(error)),
                 );
-              else if (Platform.OS === "web") {
-                const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
-                const anchor = document.createElement("a");
+              else if (Platform.OS === 'web') {
+                const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+                const anchor = document.createElement('a');
                 anchor.href = url;
-                anchor.download = "r2-path.json";
+                anchor.download = 'r2-path.json';
                 anchor.click();
                 setTimeout(() => URL.revokeObjectURL(url), 1000);
-                onMessage("Path JSON download requested.");
-              } else throw new Error("Local file export unavailable.");
+                onMessage('Path JSON download requested.');
+              } else throw new Error('Local file export unavailable.');
             });
           }}
         />
@@ -109,7 +115,7 @@ export function PathTransfer({ editor }: { editor: PathEditor }) {
       {review && (
         <View style={{ gap: 6 }}>
           <HudText style={{ fontSize: 12, lineHeight: 16 }}>
-            Review: {review.points.length} waypoints · {review.speedPercent}% · orientation{" "}
+            Review: {review.points.length} waypoints · {review.speedPercent}% · orientation{' '}
             {review.startOrientation}°. Opening changes the draft; save explicitly to retain it.
           </HudText>
           <CompactButton

@@ -1,20 +1,20 @@
-import { cancelDeviceLightRecipe, releaseDeviceLightPriority } from "../../core/ramRecipe.ts";
-import { DroidSession } from "../../app/session/DroidSession.ts";
-import type { R2Controller } from "../../core/index.ts";
-import { commands, encodePacket, UUIDS } from "../../core/index.ts";
-import { AndroidTransportCore } from "../../core/transports/androidCore.ts";
-import { toBase64 } from "../../core/transports/base64.ts";
+import { cancelDeviceLightRecipe, releaseDeviceLightPriority } from '../../core/ramRecipe.ts';
+import { DroidSession } from '../../app/session/DroidSession.ts';
+import type { R2Controller } from '../../core/index.ts';
+import { commands, encodePacket, UUIDS } from '../../core/index.ts';
+import { AndroidTransportCore } from '../../core/transports/androidCore.ts';
+import { toBase64 } from '../../core/transports/base64.ts';
 import {
   isManualDemand,
   withManualIdleAcknowledgment,
-} from "../../core/transports/manualDemand.ts";
-import { ConnectionAttempts } from "./connectionAttempt.ts";
-import { FixedPulseDrive } from "./fixedPulse.ts";
-import { ResidentSourceLeases } from "./residentLeases.ts";
-import { NativeSessionGate } from "./session.ts";
+} from '../../core/transports/manualDemand.ts';
+import { ConnectionAttempts } from './connectionAttempt.ts';
+import { FixedPulseDrive } from './fixedPulse.ts';
+import { ResidentSourceLeases } from './residentLeases.ts';
+import { NativeSessionGate } from './session.ts';
 
-import type { NativeEvents, NativeSessionApi } from "./nativeSessionTypes.ts";
-export type { NativeEvents, NativeSessionApi } from "./nativeSessionTypes.ts";
+import type { NativeEvents, NativeSessionApi } from './nativeSessionTypes.ts';
+export type { NativeEvents, NativeSessionApi } from './nativeSessionTypes.ts';
 export const nativeStopFrames = (deviceRam = false) =>
   [
     ...(deviceRam ? [cancelDeviceLightRecipe(), releaseDeviceLightPriority()] : []),
@@ -45,17 +45,17 @@ export function createAndroidSession(options: {
     await native.savePreference(key, value);
     preferences[key] = value;
   };
-  const savedDroidsKey = "android.savedDroids.v1";
+  const savedDroidsKey = 'android.savedDroids.v1';
   const savedDroids = () => {
     try {
-      const parsed: unknown = JSON.parse(preferences[savedDroidsKey] || "[]");
+      const parsed: unknown = JSON.parse(preferences[savedDroidsKey] || '[]');
       if (!Array.isArray(parsed)) return [];
       const unique = new Map<string, { id: string; name: string }>();
       for (const item of parsed) {
-        if (typeof item?.id !== "string" || !item.id.trim()) continue;
+        if (typeof item?.id !== 'string' || !item.id.trim()) continue;
         unique.set(item.id, {
           id: item.id,
-          name: typeof item.name === "string" && item.name.trim() ? item.name : item.id,
+          name: typeof item.name === 'string' && item.name.trim() ? item.name : item.id,
         });
       }
       return [...unique.values()];
@@ -76,21 +76,20 @@ export function createAndroidSession(options: {
       })
       .catch(() => {});
   };
-  const safety = new NativeSessionGate(),
-    attempts = new ConnectionAttempts();
-  let controller: R2Controller,
-    transport: AndroidTransportCore,
-    pulses: FixedPulseDrive,
-    resident: ResidentSourceLeases;
+  const safety = new NativeSessionGate();
+  const attempts = new ConnectionAttempts();
+  let controller: R2Controller;
+  let transport: AndroidTransportCore;
+  let pulses: FixedPulseDrive;
+  let resident: ResidentSourceLeases;
   let opening = false;
   let foreground = true;
   let permissionsPending = false;
   let resumePermission: (() => void) | undefined;
-  let nativeConnected = false,
-    selectedId: string | undefined,
-    selectedName: string | undefined,
-    onDisconnect = () => {},
-    restarting = false;
+  let nativeConnected = false;
+  let selectedId: string | undefined;
+  let selectedName: string | undefined;
+  let onDisconnect = () => {};
   let restartWait: (() => void) | undefined;
   let heartbeat: ReturnType<typeof setInterval> | undefined;
   const updateHeartbeat = () => {
@@ -100,18 +99,18 @@ export function createAndroidSession(options: {
     } else if (heartbeat === undefined) {
       native.heartbeat();
       heartbeat = setInterval(() => native.heartbeat(), 250);
-      (heartbeat as unknown as {unref?: () => void}).unref?.();
+      (heartbeat as unknown as { unref?: () => void }).unref?.();
     }
   };
   const pauseForNativeStop = (reason: string) => {
     // Teardown owns its STOP and final disconnected publication. A native STOP
     // notification here must not increment sensorIntent and cancel that close.
-    if (session.store.getSnapshot().state === "disconnecting") return;
-    if (!nativeConnected && !opening && session.store.getSnapshot().state === "disconnected")
+    if (session.store.getSnapshot().state === 'disconnecting') return;
+    if (!nativeConnected && !opening && session.store.getSnapshot().state === 'disconnected')
       return;
     if (
-      controller?.state === "ready" &&
-      ["ready", "paused"].includes(session.store.getSnapshot().state)
+      controller?.state === 'ready' &&
+      ['ready', 'paused'].includes(session.store.getSnapshot().state)
     ) {
       session.handleWindowBlur(false);
       if (foreground) void session.handleWindowFocus();
@@ -142,16 +141,16 @@ export function createAndroidSession(options: {
     },
   };
   const session = new DroidSession({
-    initialDetail: "Select a droid to begin",
+    initialDetail: 'Select a droid to begin',
     batteryProfilingStorage: {
       load: () => {
         if (!native.loadBatteryProfiling)
-          throw Error("This Android build needs the battery profiling storage bridge");
+          throw Error('This Android build needs the battery profiling storage bridge');
         return native.loadBatteryProfiling();
       },
       save: async (value, expected) => {
         if (!native.saveBatteryProfiling)
-          throw Error("This Android build needs the battery profiling storage bridge");
+          throw Error('This Android build needs the battery profiling storage bridge');
         await native.saveBatteryProfiling(value, expected);
       },
     },
@@ -168,7 +167,7 @@ export function createAndroidSession(options: {
         void native.stopScan().catch(() => {});
       },
       async open(request) {
-        if (opening) throw new Error("Connection already in progress");
+        if (opening) throw new Error('Connection already in progress');
         opening = true;
         let connecting = false;
         try {
@@ -228,26 +227,21 @@ export function createAndroidSession(options: {
         }
       },
       async restart(_connection, check) {
-        restarting = true;
-        try {
-          if (nativeConnected)
-            await new Promise<void>((resolve, reject) => {
-              const timer = setTimeout(() => {
-                restartWait = undefined;
-                reject(new Error("Droid did not disconnect after application-start request."));
-              }, 10000);
-              restartWait = () => {
-                clearTimeout(timer);
-                restartWait = undefined;
-                resolve();
-              };
-            });
-          check();
-          await native.connect(selectedId!);
-          check();
-        } finally {
-          restarting = false;
-        }
+        if (nativeConnected)
+          await new Promise<void>((resolve, reject) => {
+            const timer = setTimeout(() => {
+              restartWait = undefined;
+              reject(new Error('Droid did not disconnect after application-start request.'));
+            }, 10000);
+            restartWait = () => {
+              clearTimeout(timer);
+              restartWait = undefined;
+              resolve();
+            };
+          });
+        check();
+        await native.connect(selectedId!);
+        check();
       },
     },
     hooks: {
@@ -258,7 +252,7 @@ export function createAndroidSession(options: {
         transport.setPulseHooks(pulses);
         resident = new ResidentSourceLeases(
           sourceHooks,
-          () => controller.state === "ready" && nativeConnected,
+          () => controller.state === 'ready' && nativeConnected,
           (error) => {
             pauseForNativeStop(String(error));
           },
@@ -266,7 +260,7 @@ export function createAndroidSession(options: {
         transport.setSourceHooks(resident);
       },
       state(state) {
-        if (state !== "ready") {
+        if (state !== 'ready') {
           safety.reset();
           resident?.stopAll();
         }
@@ -311,7 +305,7 @@ export function createAndroidSession(options: {
         if (selectedId) rememberDroid(selectedId, selectedName);
         return {
           warnings: result.warnings,
-          detail: `Ready. Raw identity/power replies (interpretation unverified): ${result.replies.map((reply) => reply.label + " = " + reply.hex).join("; ")}.${result.warnings.length ? " Compatibility warnings: " + result.warnings.join("; ") : ""}`,
+          detail: `Ready. Raw identity/power replies (interpretation unverified): ${result.replies.map((reply) => reply.label + ' = ' + reply.hex).join('; ')}.${result.warnings.length ? ' Compatibility warnings: ' + result.warnings.join('; ') : ''}`,
         };
       },
       beforeResume: async (value) => {
@@ -320,7 +314,7 @@ export function createAndroidSession(options: {
       assertReady: () => safety.assertReady(),
       beforeArm() {
         safety.assertReady();
-        if (pulses.active) throw new Error("Wait for the current pulse to end");
+        if (pulses.active) throw new Error('Wait for the current pulse to end');
       },
       arm() {
         native.rearmManualInput();
@@ -328,7 +322,7 @@ export function createAndroidSession(options: {
       async beforeExecute(command, access) {
         safety.assertReady();
         if (pulses.active && access.replace) await pulses.cancel();
-        if (pulses.active && isManualDemand(command)) throw new Error("A fixed pulse owns driving");
+        if (pulses.active && isManualDemand(command)) throw new Error('A fixed pulse owns driving');
         native.heartbeat();
       },
       execute: (command, send) =>
@@ -354,7 +348,7 @@ export function createAndroidSession(options: {
       async pulse(command, advanced) {
         safety.assertReady();
         const send = () => {
-          controller.nativeDrivePulseEnded("Fresh pulse replaces queued drive intent");
+          controller.nativeDrivePulseEnded('Fresh pulse replaces queued drive intent');
           controller.armMotion();
           return controller.command(command);
         };
@@ -367,36 +361,39 @@ export function createAndroidSession(options: {
     },
   });
   const stateListener = events.addListener(
-    "R2BleState",
+    'R2BleState',
     ({ state, reason, appOwned }: { state: string; reason: string; appOwned?: boolean }) => {
-      if (state === "connected") { nativeConnected = true; updateHeartbeat(); }
-      if (state === "disconnected") {
+      if (state === 'connected') {
+        nativeConnected = true;
+        updateHeartbeat();
+      }
+      if (state === 'disconnected') {
         nativeConnected = false;
         updateHeartbeat();
         restartWait?.();
         onDisconnect();
       }
-      if (state === "background") {
+      if (state === 'background') {
         foreground = false;
         updateHeartbeat();
         if (permissionsPending && !nativeConnected) return;
         attempts.cancel();
         options.cancelChoice();
-        pauseForNativeStop(reason || "Native app backgrounded");
+        pauseForNativeStop(reason || 'Native app backgrounded');
       }
-      if (state === "foreground") {
+      if (state === 'foreground') {
         foreground = true;
         updateHeartbeat();
         resumePermission?.();
         void session.handleWindowFocus();
       }
       // App-owned STOP reports failure through its promise, even if this event arrives later.
-      if (state === "safety-stop" && !appOwned) {
-        pauseForNativeStop(reason || "Native safety stop");
+      if (state === 'safety-stop' && !appOwned) {
+        pauseForNativeStop(reason || 'Native safety stop');
       }
     },
   );
-  const pulseListener = events.addListener("R2BlePulseEnded", ({ id }: { id: string }) =>
+  const pulseListener = events.addListener('R2BlePulseEnded', ({ id }: { id: string }) =>
     pulses?.ended(id),
   );
   return {

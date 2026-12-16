@@ -1,4 +1,5 @@
 """Bounded private GATT IPC shared by Linux BlueZ and ESPHome adapters."""
+
 import asyncio
 import base64
 import contextlib
@@ -10,8 +11,9 @@ import uuid
 
 MAX_LINE = 65536
 
+
 async def finish_cleanup(cleanup):
-    """Finish the bounded native close before propagating caller cancellation."""
+    """Await cleanup despite caller cancellation, then propagate that cancellation."""
     task = asyncio.create_task(cleanup())
     canceled = False
     while True:
@@ -63,7 +65,11 @@ class Adapter:
         return key, self.refs[key]
 
     async def handle(self, request):
-        if not isinstance(request, dict) or not isinstance(request.get('id'), int) or not isinstance(request.get('epoch'), int):
+        if (
+            not isinstance(request, dict)
+            or not isinstance(request.get('id'), int)
+            or not isinstance(request.get('epoch'), int)
+        ):
             raise ValueError('invalid_request')
         params = request.get('params', {})
         if not isinstance(params, dict):
@@ -87,7 +93,10 @@ class Adapter:
                             raise ValueError('ambiguous_characteristic')
                         self.refs[key] = characteristic
                 available = {key[0] for key in self.refs}
-                if not {str(uuid.UUID(service)) for service in params.get('services', [])} <= available:
+                if (
+                    not {str(uuid.UUID(service)) for service in params.get('services', [])}
+                    <= available
+                ):
                     raise ValueError('required_service_missing')
                 return {'mtu': self.client.mtu_size}
             except BaseException:
@@ -101,26 +110,42 @@ class Adapter:
         if not self.active or self.client is None:
             raise ValueError('connection_closed')
         if method == 'discover':
-            return [{'service': service, 'characteristic': characteristic} for service, characteristic in self.refs]
+            return [
+                {'service': service, 'characteristic': characteristic}
+                for service, characteristic in self.refs
+            ]
         key, characteristic = self.reference(params)
         if method == 'read':
-            return base64.b64encode(await self.client.read_gatt_char(characteristic)).decode('ascii')
+            return base64.b64encode(await self.client.read_gatt_char(characteristic)).decode(
+                'ascii'
+            )
         if method == 'write':
             data = base64.b64decode(params['data'], validate=True)
             # Shared core chunks protocol frames. Rejecting oversized requests
             # preserves its ATT write boundaries without splitting characteristic values.
-            if not data or len(data) > self.client.mtu_size - 3 or type(params.get('withResponse')) is not bool:
+            if (
+                not data
+                or len(data) > self.client.mtu_size - 3
+                or type(params.get('withResponse')) is not bool
+            ):
                 raise ValueError('invalid_write')
             await self.client.write_gatt_char(characteristic, data, response=params['withResponse'])
         elif method == 'subscribe':
             if key not in self.subscriptions:
                 self.subscriptions.add(key)
                 epoch = self.epoch
+
                 def notification(data):
                     if self.active and epoch == self.epoch and key in self.subscriptions:
-                        self.emit({'event': 'notification', 'epoch': epoch,
-                                   'ref': {'service': key[0], 'characteristic': key[1]},
-                                   'data': base64.b64encode(data).decode('ascii')})
+                        self.emit(
+                            {
+                                'event': 'notification',
+                                'epoch': epoch,
+                                'ref': {'service': key[0], 'characteristic': key[1]},
+                                'data': base64.b64encode(data).decode('ascii'),
+                            }
+                        )
+
                 try:
                     # Backend returns only after delivery registration and CCCD write.
                     await self.client.start_notify(characteristic, notification)
@@ -145,17 +170,19 @@ def emit(message):
 
 
 async def run(adapter_factory):
-    # No dependency log content or tracebacks cross the private protocol boundary.
+    # Disable Python logging; request failures are reported as fixed IPC error messages.
     logging.disable(logging.CRITICAL)
     adapter = adapter_factory(emit)
     loop = asyncio.get_running_loop()
     task = asyncio.current_task()
     shutdown_requested = False
+
     def request_shutdown():
         nonlocal shutdown_requested
         if not shutdown_requested:
             shutdown_requested = True
             task.cancel()
+
     loop.add_signal_handler(signal.SIGTERM, request_shutdown)
     reader = asyncio.StreamReader(limit=MAX_LINE)
     protocol = asyncio.StreamReaderProtocol(reader)
@@ -170,7 +197,11 @@ async def run(adapter_factory):
             request = None
             try:
                 request = json.loads(line)
-                timeout = request.get('params', {}).get('timeoutMs', 5000) if request.get('method') == 'open' else 5000
+                timeout = (
+                    request.get('params', {}).get('timeoutMs', 5000)
+                    if request.get('method') == 'open'
+                    else 5000
+                )
                 if not isinstance(timeout, (int, float)) or not 0 < timeout <= 120000:
                     raise ValueError('invalid_request')
                 result = await asyncio.wait_for(adapter.handle(request), timeout / 1000)
@@ -179,14 +210,27 @@ async def run(adapter_factory):
                     break
             except (ValueError, KeyError, TypeError, AttributeError):
                 if isinstance(request, dict):
-                    emit({'id': request.get('id'), 'epoch': request.get('epoch'),
-                          'error': {'code': 'invalid_request', 'message': 'Invalid GATT request'}})
+                    emit(
+                        {
+                            'id': request.get('id'),
+                            'epoch': request.get('epoch'),
+                            'error': {'code': 'invalid_request', 'message': 'Invalid GATT request'},
+                        }
+                    )
                 else:
                     break
             except Exception:
                 if isinstance(request, dict):
-                    emit({'id': request.get('id'), 'epoch': request.get('epoch'),
-                          'error': {'code': 'connection_unavailable', 'message': 'GATT operation failed'}})
+                    emit(
+                        {
+                            'id': request.get('id'),
+                            'epoch': request.get('epoch'),
+                            'error': {
+                                'code': 'connection_unavailable',
+                                'message': 'GATT operation failed',
+                            },
+                        }
+                    )
                 adapter.lost()
                 break
     except asyncio.CancelledError:

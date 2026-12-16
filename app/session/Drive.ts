@@ -1,6 +1,6 @@
-import { commands } from "../../core/commands.ts";
-import { arcade } from "../../core/drive.ts";
-import type { Command } from "../../core/index.ts";
+import { commands } from '../../core/commands.ts';
+import { arcade } from '../../core/drive.ts';
+import type { Command } from '../../core/index.ts';
 interface DrivePort {
   arm(): void;
   allowed(): boolean;
@@ -24,14 +24,13 @@ export class SessionDrive {
   }
   setSpeed(percent: number) {
     if (!Number.isFinite(percent) || percent < 0 || percent > 100)
-      throw new Error("Speed must be 0–100");
+      throw new Error('Speed must be 0–100');
     this.speed = percent;
   }
   drive(x: number, y: number, speed: number) {
     if (![x, y].every(Number.isFinite) || Math.abs(x) > 1 || Math.abs(y) > 1)
-      throw new Error("Drive demand must be normalized");
-    if (!this.port.allowed())
-      throw new Error("Resume a ready droid connection before driving");
+      throw new Error('Drive demand must be normalized');
+    if (!this.port.allowed()) throw new Error('Resume a ready droid connection before driving');
     this.setSpeed(speed);
     this.point = [x, y];
     if (this.timer) return;

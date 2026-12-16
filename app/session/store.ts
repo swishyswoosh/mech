@@ -1,9 +1,4 @@
-import type {
-  ActivitySnapshot,
-  AppSnapshot,
-  SafetyState,
-  SessionSnapshot,
-} from "./types.ts";
+import type { ActivitySnapshot, AppSnapshot, SafetyState, SessionSnapshot } from './types.ts';
 type Details = {
   droidName?: string;
   droidId?: string;
@@ -14,13 +9,11 @@ type Details = {
 };
 function stable<T extends object>(previous: T | undefined, next: T): T {
   return previous &&
-    Object.keys(next).every((key) =>
-      Object.is(previous[key as keyof T], next[key as keyof T]),
-    )
+    Object.keys(next).every((key) => Object.is(previous[key as keyof T], next[key as keyof T]))
     ? previous
     : next;
 }
-/** Snapshots and selectors retain their identity until their values change. */
+/** Rebuilds the snapshot while reusing shallow-equal connection, safety, activity and telemetry slices. */
 export class SessionStore {
   private snapshot!: SessionSnapshot;
   private listeners = new Set<() => void>();
@@ -31,8 +24,8 @@ export class SessionStore {
       wheelsValidated: false,
       activity: {
         source: null,
-        label: "",
-        sources: { automation: "", experience: "" },
+        label: '',
+        sources: { automation: '', experience: '' },
       },
     });
   }
@@ -45,23 +38,7 @@ export class SessionStore {
   };
   update(app: AppSnapshot, details: Details) {
     const previous = this.snapshot;
-    let safety: SafetyState =
-      (app.state === "failed" || !!app.stopFailure)
-        ? "failed"
-        : app.state === "paused"
-          ? "paused"
-          : details.stopping
-            ? "stopping"
-            : app.state === "disconnected" || app.state === "sleeping"
-              ? "disconnected"
-              : app.state !== "ready"
-                ? "connecting"
-                : details.activity.source &&
-                    details.activity.source !== "manual"
-                  ? "busy"
-                  : details.motionArmed
-                    ? "armed"
-                    : "ready-disarmed";
+    const safety = safetyState(app, details);
     this.snapshot = {
       ...app,
       connection: stable(previous?.connection, {
@@ -75,7 +52,7 @@ export class SessionStore {
         state: safety,
         motionArmed: details.motionArmed,
         wheelsValidated: details.wheelsValidated,
-        canControl: app.state === "ready" && !details.stopping,
+        canControl: app.state === 'ready' && !details.stopping,
       }),
       activity: stable(previous?.activity, details.activity),
       telemetry: stable(previous?.telemetry, {
@@ -86,4 +63,14 @@ export class SessionStore {
     };
     for (const listener of this.listeners) listener();
   }
+}
+
+export function safetyState(app: AppSnapshot, details: Details): SafetyState {
+  if (app.state === 'failed' || app.stopFailure) return 'failed';
+  if (app.state === 'paused') return 'paused';
+  if (details.stopping) return 'stopping';
+  if (app.state === 'disconnected' || app.state === 'sleeping') return 'disconnected';
+  if (app.state !== 'ready') return 'connecting';
+  if (details.activity.source && details.activity.source !== 'manual') return 'busy';
+  return details.motionArmed ? 'armed' : 'ready-disarmed';
 }

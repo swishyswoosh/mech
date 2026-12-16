@@ -1,20 +1,22 @@
 import { arcade } from './drive.ts';
 export type ExternalInputMode = 'gamepad' | 'tilt';
-export type ExternalInputSample = {
-  kind: 'gamepad';
-  at: number;
-  deviceId: string;
-  x: number;
-  y: number;
-  deadman: boolean;
-} | {
-  kind: 'tilt';
-  at: number;
-  beta: number;
-  gamma: number;
-};
+export type ExternalInputSample =
+  | {
+      kind: 'gamepad';
+      at: number;
+      deviceId: string;
+      x: number;
+      y: number;
+      deadman: boolean;
+    }
+  | {
+      kind: 'tilt';
+      at: number;
+      beta: number;
+      gamma: number;
+    };
 const clamp = (value: number) => Math.max(-1, Math.min(1, value));
-const angleDelta = (value: number, origin: number) => (value - origin + 540) % 360 - 180;
+const angleDelta = (value: number, origin: number) => ((value - origin + 540) % 360) - 180;
 /** Platform-independent input intent only. No sampling or activation sends a command. */
 export class ExternalDriveSession {
   mode?: ExternalInputMode;
@@ -40,7 +42,10 @@ export class ExternalDriveSession {
     this.released = false;
     this.held = false;
     this.point = [0, 0];
-    this.reason = mode === 'gamepad' ? 'Release the left shoulder button before driving' : 'Waiting for a neutral phone sample';
+    this.reason =
+      mode === 'gamepad'
+        ? 'Release the left shoulder button before driving'
+        : 'Waiting for a neutral phone sample';
   }
   revoke(reason = 'Input revoked') {
     this.mode = undefined;
@@ -50,19 +55,25 @@ export class ExternalDriveSession {
     this.reason = reason;
   }
   observeSession(epoch: number, ready: boolean) {
-    if (this.mode && (!ready || epoch !== this.epoch)) this.revoke('Connection changed; activate again after validation');
+    if (this.mode && (!ready || epoch !== this.epoch))
+      this.revoke('Connection changed; activate again after validation');
   }
   setTiltDeadman(held: boolean) {
     if (this.mode === 'tilt') this.held = held;
   }
   accept(sample: ExternalInputSample) {
     if (!this.mode || sample.kind !== this.mode) return;
-    if (!Number.isFinite(sample.at) || this.lastAt !== undefined && sample.at < this.lastAt) {
+    if (!Number.isFinite(sample.at) || (this.lastAt !== undefined && sample.at < this.lastAt)) {
       this.revoke('Input timestamp invalid');
       return;
     }
     if (sample.kind === 'gamepad') {
-      if (!Number.isFinite(sample.x) || !Number.isFinite(sample.y) || typeof sample.deadman !== 'boolean' || !sample.deviceId) {
+      if (
+        !Number.isFinite(sample.x) ||
+        !Number.isFinite(sample.y) ||
+        typeof sample.deadman !== 'boolean' ||
+        !sample.deviceId
+      ) {
         this.revoke('Gamepad data invalid');
         return;
       }
@@ -74,23 +85,34 @@ export class ExternalDriveSession {
       this.point = [clamp(sample.x), clamp(sample.y)];
       if (!sample.deadman) this.released = true;
       this.held = sample.deadman && this.released;
-      this.reason = this.released ? 'Left stick steers; hold left shoulder to drive' : 'Release left shoulder before driving';
+      this.reason = this.released
+        ? 'Left stick steers; hold left shoulder to drive'
+        : 'Release left shoulder before driving';
     } else {
       if (!Number.isFinite(sample.beta) || !Number.isFinite(sample.gamma)) {
         this.revoke('Phone orientation invalid');
         return;
       }
-      if (!this.neutral) this.neutral = {
-        beta: sample.beta,
-        gamma: sample.gamma
-      };
-      this.point = [clamp(angleDelta(sample.gamma, this.neutral.gamma) / 30), clamp(-angleDelta(sample.beta, this.neutral.beta) / 30)];
+      if (!this.neutral)
+        this.neutral = {
+          beta: sample.beta,
+          gamma: sample.gamma,
+        };
+      this.point = [
+        clamp(angleDelta(sample.gamma, this.neutral.gamma) / 30),
+        clamp(-angleDelta(sample.beta, this.neutral.beta) / 30),
+      ];
       this.reason = 'Neutral captured; hold the phone deadman to drive';
     }
     this.lastAt = sample.at;
   }
   demand(now: number, speed: number) {
-    if (this.mode && (this.lastAt === undefined && now - this.activatedAt > 1500 || this.lastAt !== undefined && (now - this.lastAt > 300 || now < this.lastAt))) this.revoke('Input stale; explicit reactivation required');
+    if (
+      this.mode &&
+      ((this.lastAt === undefined && now - this.activatedAt > 1500) ||
+        (this.lastAt !== undefined && (now - this.lastAt > 300 || now < this.lastAt)))
+    )
+      this.revoke('Input stale; explicit reactivation required');
     const driving = !!this.mode && this.held && this.lastAt !== undefined;
     const point: [number, number] = driving ? [...this.point] : [0, 0];
     return {
@@ -98,7 +120,7 @@ export class ExternalDriveSession {
       driving,
       point,
       wheels: arcade(...point, speed),
-      reason: this.reason
+      reason: this.reason,
     };
   }
 }

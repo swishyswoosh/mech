@@ -1,21 +1,19 @@
-import { stopCurrentActivity } from "./stopCurrentActivity.ts";
-import React, {useEffect} from "react";
-import {View, Platform} from "react-native";
-import {PopupSensors} from "../components/PopupSensors.tsx";
-import type { ControllerSession } from "../session/ControllerSession.ts";
-import type { SessionSnapshot } from "../session/types.ts";
-import { HudText } from "../theme/Theme.tsx";
-import { HudButton } from "../components/Hud.tsx";
-import { Sheet } from "../components/Overlays.tsx";
-export type HubSheetKind =
-  "notes" | "stance" | "safety" | "conflict" | null;
+import { stopCurrentActivity } from './stopCurrentActivity.ts';
+import { useEffect } from 'react';
+import { View, Platform } from 'react-native';
+import { PopupSensors } from '../components/PopupSensors.tsx';
+import type { ControllerSession } from '../session/ControllerSession.ts';
+import type { SessionSnapshot } from '../session/types.ts';
+import { HudText } from '../theme/Theme.tsx';
+import { HudButton } from '../components/Hud.tsx';
+import { Sheet } from '../components/Overlays.tsx';
+export type HubSheetKind = 'notes' | 'stance' | 'safety' | 'conflict' | null;
 export function HubSheet({
   sheet,
   setSheet,
   onStop,
   notes,
   onClearNotes,
-  notify,
   snapshot,
   canControl,
   action,
@@ -32,34 +30,33 @@ export function HubSheet({
   canControl: boolean;
   action: (work: () => Promise<unknown>) => Promise<void>;
   session: ControllerSession;
-  stance?: "two" | "three" | "waddle";
+  stance?: 'two' | 'three' | 'waddle';
 }) {
   useEffect(() => {
-    if (sheet === "stance") return session.observeCockpitTelemetry?.();
+    if (sheet === 'stance') return session.observeCockpitTelemetry?.();
   }, [sheet, session]);
   return (
     <>
       {sheet && (
         <Sheet
           title={
-            sheet === "stance"
-                ? "Stance"
-                : sheet === "safety"
-                  ? "About safety"
-                  : sheet === "conflict"
-                    ? "Controls busy"
-                    : "Comlink notes"
+            sheet === 'stance'
+              ? 'Stance'
+              : sheet === 'safety'
+                ? 'About safety'
+                : sheet === 'conflict'
+                  ? 'Controls busy'
+                  : 'Comlink notes'
           }
           onClose={() => setSheet(null)}
           onStop={onStop}
-          controls={sheet === "stance"}
-          compact={sheet === "stance" && Platform.OS === "android"}
+          controls={sheet === 'stance'}
+          compact={sheet === 'stance' && Platform.OS === 'android'}
         >
-          {sheet === "conflict" && (
+          {sheet === 'conflict' && (
             <>
               <HudText>
-                A running activity owns these controls. Stop it before choosing
-                a fresh action?
+                A running activity owns these controls. Stop it before choosing a fresh action?
               </HudText>
               <HudButton
                 label="Stop current activity"
@@ -70,13 +67,10 @@ export function HubSheet({
                   })
                 }
               />
-              <HudButton
-                label="Keep current activity"
-                onPress={() => setSheet(null)}
-              />
+              <HudButton label="Keep current activity" onPress={() => setSheet(null)} />
             </>
           )}
-          {sheet === "notes" &&
+          {sheet === 'notes' &&
             (notes.length ? (
               <>
                 <HudButton label="Clear messages" onPress={onClearNotes} />
@@ -89,48 +83,43 @@ export function HubSheet({
             ) : (
               <HudText muted>No messages.</HudText>
             ))}
-          {sheet === "stance" && (
-            <View style={{flex:1, minHeight:0, justifyContent:"space-between", gap:12}}>
-              <View style={{flex:1, flexDirection:"row", alignItems:"center", gap:8}}>
-              {(["two", "three", "waddle"] as const).map((value) => (
-                <HudButton
-                  key={value}
-                  label={
-                    value === "two"
-                      ? "Two legs"
-                      : value === "three"
-                        ? "Three legs"
-                        : "Waddle"
-                  }
-                  style={{flex:1, minWidth:0, paddingHorizontal:8}}
-                  disabled={!canControl}
-                  primary={stance === value}
-                  selected={stance === value}
-                  onPress={() => void action(() => session.setStance(value))}
-                />
-              ))}
+          {sheet === 'stance' && (
+            <View style={{ flex: 1, minHeight: 0, justifyContent: 'space-between', gap: 12 }}>
+              <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                {(['two', 'three', 'waddle'] as const).map((value) => (
+                  <HudButton
+                    key={value}
+                    label={
+                      value === 'two' ? 'Two legs' : value === 'three' ? 'Three legs' : 'Waddle'
+                    }
+                    style={{ flex: 1, minWidth: 0, paddingHorizontal: 8 }}
+                    disabled={!canControl}
+                    primary={stance === value}
+                    selected={stance === value}
+                    onPress={() => void action(() => session.setStance(value))}
+                  />
+                ))}
               </View>
-              <PopupSensors kind="stance" snapshot={snapshot}/>
+              <PopupSensors kind="stance" snapshot={snapshot} />
             </View>
           )}
-          {sheet === "safety" && (
+          {sheet === 'safety' && (
             <>
               <HudText style={{ lineHeight: 24 }}>
-                Use STOP to end the current activity and disable driving. If
-                wheel stopping fails, wheel drive stays disabled. Dome, stance,
-                sounds and lights remain available while connected.
+                Use STOP to end the current activity and disable driving. If wheel stopping fails,
+                wheel drive stays disabled. Dome, stance, sounds and lights remain available while
+                connected.
               </HudText>
               <HudText style={{ lineHeight: 24 }}>
-                Switching apps or browser tabs stops the current activity without
-                disconnecting the droid; returning to Mech does not restart it.
+                Switching apps or browser tabs stops the current activity without disconnecting the
+                droid; returning to Mech does not restart it.
               </HudText>
               <HudText style={{ lineHeight: 24 }}>
-                Keep the droid in view with clear space around it, because an
-                unresponsive browser page can delay stopping.
+                Keep the droid in view with clear space around it, because an unresponsive browser
+                page can delay stopping.
               </HudText>
               <HudText style={{ lineHeight: 24 }}>
-                Wheel calibration is optional and can correct reversed driving
-                directions.
+                Wheel calibration is optional and can correct reversed driving directions.
               </HudText>
             </>
           )}

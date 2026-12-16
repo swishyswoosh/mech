@@ -1,14 +1,11 @@
-import React, { useState } from "react";
-import {View} from "react-native";
-import {DepotButton as HudButton, DepotPanel as HudPanel, depotLayout} from "./CompactLayout.tsx";
-import { HudText } from "../theme/Theme.tsx";
-import { NativeSlider } from "../platform/NativeInputs";
-import { Field } from "./Controls.tsx";
-import {
-  volumeDraftCommand,
-  soundSectorDraftCommand,
-} from "./audioCommands.ts";
-import type { Command } from "../../core/protocol.ts";
+import { useState } from 'react';
+import { View } from 'react-native';
+import { DepotButton as HudButton, DepotPanel as HudPanel, depotLayout } from './CompactLayout.tsx';
+import { HudText } from '../theme/Theme.tsx';
+import { NativeSlider } from '../platform/NativeInputs';
+import { WorkshopField } from './Controls.tsx';
+import { volumeDraftCommand, soundSectorDraftCommand } from './audioCommands.ts';
+import type { Command } from '../../core/protocol.ts';
 export function AudioControls({
   ready,
   execute,
@@ -18,9 +15,9 @@ export function AudioControls({
   execute: (command: Command) => Promise<unknown>;
   onMessage: (message: string) => void;
 }) {
-  const [volume, setVolume] = useState("128"),
-    [sector, setSector] = useState("1609"),
-    [busy, setBusy] = useState(false);
+  const [volume, setVolume] = useState('128');
+  const [sector, setSector] = useState('1609');
+  const [busy, setBusy] = useState(false);
   const apply = async (build: () => Command) => {
     setBusy(true);
     try {
@@ -49,36 +46,30 @@ export function AudioControls({
         onValueChange={(event) => setVolume(String(event.nativeEvent.value))}
       />
       <View style={depotLayout.fields}>
-      <Field compact label="Volume byte (0–255)" value={volume} onChange={setVolume} />
-      <HudButton
-        label="Apply volume"
-        disabled={!ready || busy}
-        onPress={() => {
-          void apply(() => volumeDraftCommand(volume));
-        }}
-      />
+        <WorkshopField compact label="Volume byte (0–255)" value={volume} onChange={setVolume} />
+        <HudButton
+          label="Apply volume"
+          disabled={!ready || busy}
+          onPress={() => {
+            void apply(() => volumeDraftCommand(volume));
+          }}
+        />
       </View>
-      <HudText muted style={{fontSize:12}}>
-        Adjust the draft with the slider or exact byte, then Apply. Use Read
-        audio volume below for a timestamped readback.
+      <HudText muted style={{ fontSize: 12 }}>
+        Adjust the draft with the slider or exact byte, then Apply. Use Read audio volume below for
+        a timestamped readback.
       </HudText>
       <View style={depotLayout.fields}>
-      <Field compact
-        label="Sound starting sector"
-        value={sector}
-        onChange={setSector}
-      />
-      <HudButton
-        label="Play sound sector"
-        disabled={!ready || busy}
-        onPress={() => {
-          void apply(() => soundSectorDraftCommand(sector));
-        }}
-      />
+        <WorkshopField compact label="Sound starting sector" value={sector} onChange={setSector} />
+        <HudButton
+          label="Play sound sector"
+          disabled={!ready || busy}
+          onPress={() => {
+            void apply(() => soundSectorDraftCommand(sector));
+          }}
+        />
       </View>
-      <HudText muted>
-        Advanced droid-stored audio entry · 0–65535 · vetted playback mode 0.
-      </HudText>
+      <HudText muted>Advanced droid-stored audio entry · 0–65535 · vetted playback mode 0.</HudText>
     </HudPanel>
   );
 }
